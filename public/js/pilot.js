@@ -7,6 +7,7 @@
 export const PILOT_EMAIL = 'lockekdauch@proton.me';
 export const PILOT_SUBJECT = 'PTL MMA Pilot Study Submission';
 export const PILOT_FORMAT = 'ptl-mma-pilot-submission';
+export const PILOT_PRESET_VERSION = 'mma-v1';
 
 export const PILOT_CONSENT_TEXT =
   'I agree to participate in the non-commercial pilot study and understand this is a verification prototype.';
@@ -128,6 +129,23 @@ export function buildPilotWebhookPayload(input = {}, submittedAt = new Date().to
     },
     consent: clean.consent,
     consent_text: PILOT_CONSENT_TEXT
+  };
+}
+
+export function buildPilotFeedbackPayload(input = {}) {
+  const clean = normalizePilotInput(input);
+  return {
+    agreed: clean.consent,
+    role: clean.role,
+    nameOrg: clean.nameOrg,
+    contact: clean.contact,
+    plannedBouts: clean.bouts,
+    mostUseful: clean.q1,
+    missingClause: clean.q2,
+    pdfFit: [clean.q3, clean.q3Note].filter(Boolean).join(' — '),
+    coldVerify: [clean.q4, clean.q4Why].filter(Boolean).join(' — '),
+    biggestFriction: clean.q5,
+    presetVersion: PILOT_PRESET_VERSION
   };
 }
 

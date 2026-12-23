@@ -1,0 +1,59 @@
+name: MMA Pilot Feedback
+description: Submit structured feedback from a real bout agreement test (no personal/private receipt salts).
+title: "[MMA Pilot Feedback]: "
+labels: ["pilot-feedback", "mma"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy warning:** Do not include personal IDs, wallet seeds, private keys, passwords, or private receipt salts in this issue. Share only the feedback you are comfortable making public.
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      description: Which role best describes you?
+      options:
+        - Fight Manager
+        - Gym Owner / Coach
+        - Promoter / Matchmaker
+        - Fighter
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: preset_version
+    attributes:
+      label: Preset version
+      description: Version of the MMA Fight Contract preset you tested.
+      value: mma-v1
+    validations:
+      required: false
+
+  - type: textarea
+    id: missing_clause
+    attributes:
+      label: Missing bout term or clause
+      description: Was any important bout term or clause missing from the contract?
+      placeholder: e.g. travel/lodging, drug testing, media obligations, injury replacement
+    validations:
+      required: false
+
+  - type: textarea
+    id: pdf_fit
+    attributes:
+      label: Printable PDF fit
+      description: Did the printable PDF match what you or your athletic commission expect?
+      placeholder: e.g. Yes/No plus a short note about formatting or required fields
+    validations:
+      required: false
+
+  - type: textarea
+    id: friction
+    attributes:
+      label: Biggest friction point or improvement needed
+      description: What single change would make this usable for your next bout or fight card?
+      placeholder: Describe the biggest workflow friction or improvement.
+    validations:
+      required: true

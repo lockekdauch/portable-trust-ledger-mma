@@ -48,9 +48,9 @@ import {
 } from './simple.js';
 import { MMA_PRESET, compileMmaContractTerms } from './mma.js';
 import {
+  buildPilotFeedbackPayload,
   buildPilotMailto,
   buildPilotSummary,
-  buildPilotWebhookPayload,
   validatePilotInput
 } from './pilot.js';
 import {
@@ -1015,33 +1015,31 @@ function renderPilotResult() {
   $('pilot-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function submitPilotWebhook(payload) {
-  const status = $('pilot-webhook-status');
+async function submitPilotFeedback(payload) {
+  const status = $('pilot-submit-status');
+  const fallbackMessage =
+    'Summary generated below. Use Copy or Send via Email to complete your submission.';
   status.className = 'hint';
-  status.textContent = 'Checking optional server pilot webhook…';
+  status.textContent = fallbackMessage;
 
   try {
-    const response = await fetch('/api/pilot/submit', {
+    const response = await fetch('/api/pilot-feedback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    const result = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => ({}));
     if (state.pilot?.payload !== payload) return;
 
-    if (response.ok && result.forwarded) {
-      status.textContent = 'Optional pilot webhook: summary forwarded to the configured endpoint.';
-    } else if (response.ok) {
+    if (data && data.forwarded === true) {
       status.textContent =
-        'Optional pilot webhook: not configured on the server — skipped. Use Copy Pilot Summary or Send via Email.';
+        'Received and forwarded for review. You can still copy or email your summary below.';
     } else {
-      status.textContent =
-        'Optional pilot webhook unavailable — skipped. Your summary is ready to copy or email.';
+      status.textContent = fallbackMessage;
     }
   } catch {
     if (state.pilot?.payload !== payload) return;
-    status.textContent =
-      'Optional pilot webhook unreachable — skipped. Your summary is ready to copy or email.';
+    status.textContent = fallbackMessage;
   }
 }
 
@@ -1064,11 +1062,12 @@ $('pilot-form').addEventListener('submit', (event) => {
 
   const submittedAt = new Date().toISOString();
   const summary = buildPilotSummary(input, submittedAt);
-  const payload = buildPilotWebhookPayload(input, submittedAt);
+  const payload = buildPilotFeedbackPayload(input);
   state.pilot = { summary, payload };
   renderPilotResult();
-  $('pilot-webhook-status').textContent = 'Checking optional server pilot webhook…';
-  void submitPilotWebhook(payload);
+  $('pilot-submit-status').textContent =
+    'Summary generated below. Use Copy or Send via Email to complete your submission.';
+  void submitPilotFeedback(payload);
   toast('Pilot summary generated');
 });
 

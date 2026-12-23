@@ -16,6 +16,7 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const HOST = process.env.HOST || '0.0.0.0';
 const PORT = Number(process.env.PORT || 8787);
 const MAX_BODY = 2 * 1024 * 1024;
+const MAX_BYTES = 16 * 1024; // Pilot feedback body cap (16 KB).
 
 // Mock IPFS pins live in memory only and are cleared on restart.
 const mockPins = createMockStore();
@@ -75,6 +76,81 @@ async function readJson(req) {
   } catch {
     throw Object.assign(new Error('Request body is not valid JSON'), { status: 400 });
   }
+}
+
+function readBodyLimited(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let settled = false;
+
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      reject(Object.assign(new Error('Request body is too large'), { status: 413 }));
+      return;
+    }
+
+    req.on('data', (chunk) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > maxBytes) {
+        settled = true;
+        req.pause();
+        reject(Object.assign(new Error('Request body is too large'), { status: 413 }));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+  });
+}
+
+const cleanPilotField = (value, maxLength) =>
+  String(value ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLength);
+
+function buildPilotFeedbackSummary(body) {
+  const fields = {
+    role: cleanPilotField(body.role, 80),
+    nameOrg: cleanPilotField(body.nameOrg, 120),
+    contact: cleanPilotField(body.contact, 120),
+    plannedBouts: cleanPilotField(body.plannedBouts, 40),
+    mostUseful: cleanPilotField(body.mostUseful, 300),
+    missingClause: cleanPilotField(body.missingClause, 400),
+    pdfFit: cleanPilotField(body.pdfFit, 300),
+    coldVerify: cleanPilotField(body.coldVerify, 300),
+    biggestFriction: cleanPilotField(body.biggestFriction, 500),
+    presetVersion: cleanPilotField(body.presetVersion, 32) || 'mma-v1'
+  };
+  const timestamp = new Date().toISOString();
+  const payload = { ...fields, agreed: true, timestamp };
+  const summaryText = [
+    'PTL MMA Pilot Study Feedback',
+    `Timestamp: ${timestamp}`,
+    `Preset version: ${fields.presetVersion}`,
+    `Role: ${fields.role}`,
+    `Name / Organization: ${fields.nameOrg || '—'}`,
+    `Preferred Contact: ${fields.contact}`,
+    `Planned bouts / cards: ${fields.plannedBouts || '—'}`,
+    `Most useful field: ${fields.mostUseful || '—'}`,
+    `Missing bout term / clause: ${fields.missingClause || '—'}`,
+    `Printable PDF fit: ${fields.pdfFit || '—'}`,
+    `Cold verify .json + .ots: ${fields.coldVerify || '—'}`,
+    `Biggest friction / improvement: ${fields.biggestFriction || '—'}`
+  ].join('\n');
+  return { summaryText, payload };
 }
 
 function safeJoin(pathname) {
@@ -152,39 +228,58 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    if (req.method === 'POST' && url.pathname === '/api/pilot/submit') {
-      const body = await readJson(req);
-      if (!body || typeof body !== 'object' || Array.isArray(body)) {
-        return sendJson(res, 400, { error: 'Pilot submission must be a JSON object' });
-      }
-      const webhookUrl = String(process.env.PILOT_WEBHOOK_URL || '').trim();
-      if (!webhookUrl) {
-        return sendJson(res, 200, {
-          ok: true,
-          forwarded: false,
-          reason: 'PILOT_WEBHOOK_URL is not configured'
-        });
-      }
+    if (req.method === 'POST' && url.pathname === '/api/pilot-feedback') {
+      let raw;
       try {
-        const response = await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(8000)
-        });
-        if (!response.ok) {
+        raw = await readBodyLimited(req, MAX_BYTES);
+      } catch (err) {
+        if (err?.status === 413) {
+          req.pause();
+          res.once('finish', () => req.destroy());
+          return sendJson(res, 413, { ok: false, error: 'Request body too large' });
+        }
+        return sendJson(res, 500, { ok: false, error: 'Invalid request or webhook error' });
+      }
+
+      try {
+        const body = JSON.parse(raw);
+        const isObject = body && typeof body === 'object' && !Array.isArray(body);
+        const agreed = isObject ? body.agreed : undefined;
+        const role = isObject ? cleanPilotField(body.role, 80) : '';
+        const contact = isObject ? cleanPilotField(body.contact, 120) : '';
+        if (agreed !== true || !role || !contact) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'Missing required fields: agreed, role, contact'
+          });
+        }
+
+        const webhookUrl = String(process.env.PILOT_WEBHOOK_URL || '').trim();
+        if (!webhookUrl) {
           return sendJson(res, 200, {
             ok: true,
             forwarded: false,
-            reason: `Webhook returned HTTP ${response.status}`
+            reason: 'PILOT_WEBHOOK_URL not set'
           });
         }
-        return sendJson(res, 200, { ok: true, forwarded: true });
-      } catch {
+
+        const { summaryText, payload } = buildPilotFeedbackSummary(body);
+        const upstreamRes = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: summaryText, text: summaryText, payload }),
+          signal: AbortSignal.timeout(8000)
+        });
+        await upstreamRes.arrayBuffer().catch(() => {});
         return sendJson(res, 200, {
           ok: true,
-          forwarded: false,
-          reason: 'Webhook request failed'
+          forwarded: upstreamRes.ok,
+          status: upstreamRes.status
+        });
+      } catch {
+        return sendJson(res, 500, {
+          ok: false,
+          error: 'Invalid request or webhook error'
         });
       }
     }

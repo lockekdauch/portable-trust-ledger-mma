@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {
   PILOT_CONSENT_TEXT,
   PILOT_EMAIL,
+  PILOT_PRESET_VERSION,
   PILOT_SUBJECT,
+  buildPilotFeedbackPayload,
   buildPilotMailto,
   buildPilotSummary,
   buildPilotWebhookPayload,
@@ -86,6 +88,22 @@ test('pilot mailto link targets the author with the required subject and encoded
   assert.equal(PILOT_SUBJECT, 'PTL MMA Pilot Study Submission');
   const body = decodeURIComponent(link.split('&body=')[1]);
   assert.equal(body, summary);
+});
+
+test('pilot feedback payload maps form fields for /api/pilot-feedback', () => {
+  const payload = buildPilotFeedbackPayload(validInput());
+  assert.equal(payload.agreed, true);
+  assert.equal(payload.role, 'Fight Manager');
+  assert.equal(payload.nameOrg, 'Rivera Fight Management');
+  assert.equal(payload.contact, 'coach@example.com');
+  assert.equal(payload.plannedBouts, '1');
+  assert.equal(payload.mostUseful, 'Weigh-in allowance and missed weight penalty.');
+  assert.equal(payload.missingClause, 'Travel and lodging terms.');
+  assert.equal(payload.pdfFit, 'Mostly — Needs a commission stamp box.');
+  assert.equal(payload.coldVerify, 'Maybe — Need offline verification steps.');
+  assert.equal(payload.biggestFriction, 'Reduce the number of required fields.');
+  assert.equal(payload.presetVersion, 'mma-v1');
+  assert.equal(PILOT_PRESET_VERSION, 'mma-v1');
 });
 
 test('pilot webhook payload is structured JSON with optional bouts null when absent', () => {
