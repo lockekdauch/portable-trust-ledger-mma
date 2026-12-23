@@ -12,6 +12,7 @@ Portable Trust Ledger — MMA is a minimal, local-first, zero-dependency working
 - **Cold verification of `.json` + `.ots` Public Proof Bundles.** A standalone Public Proof Bundle can be dropped into **Verify** without this app's database or an account. The browser recomputes the canonical SHA-256, verifies the Ed25519 signature, shows the exact terms and party hashes, and checks the OpenTimestamps proof and Bitcoin anchor.
 - **`Why PTL` comparison page.** A dedicated tab compares a traditional MMA fight contract with Portable Trust Ledger across record and integrity, privacy vs. verification, escrow and payout flow, portability and auditability, and the legal boundary, plus a 3-step workflow summary.
 - **Print / Save PDF contract.** The Contract Receipt includes a **Print / Save PDF Contract** button that opens the native print dialog with a clean print-only layout: exact terms, timestamp, SHA-256, Party A/Party B hashes, signature, OpenTimestamps status and accepted calendar pools, wet-ink signature lines, and the prototype disclaimer.
+- **My Bouts (Contract Dashboard).** A browser-local pilot dashboard (`localStorage` key `ptl_mma_bouts_v1`) tracks saved bouts across `DRAFTED` → `ANCHORED` → `WEIGH-IN` → `SETTLED` / `CANCELLED`, shows summary counts (Total Bouts, Anchored, Settled), and offers **Open / Verify**, **Delete**, and JSON **Export / Import** for portable backups. Nothing is sent to the server; exports can include saved private receipts, so backups should be kept private.
 - **Pilot Study tab.** Fight managers, gyms, coaches, fighters, and promoters can read the non-commercial pilot terms, complete a structured 5-question feedback form, generate a formatted summary, copy it, or send it via a pre-filled email to `lockekdauch@proton.me`.
 - **Optional 2-of-3 USDT escrow workflow (simulated in demo mode).** Bound to the contract SHA-256, capped at **100 USDT**, with Party A, Party B, and Arbiter sign-offs and a downloadable **Escrow Settlement Receipt**.
 - **Review notes and raw signed bundles.** Prove a salted hash belongs to you, chain signed status notes, or open **Developer Tools → Raw Bundle** to sign raw bundles, publish digests, and optionally pin to IPFS.
@@ -21,7 +22,7 @@ Portable Trust Ledger — MMA is a minimal, local-first, zero-dependency working
 
 - **IPFS is mocked until `PINATA_JWT` is set.** Without a Pinata JWT (or when Pinata is unreachable), **Pin to IPFS** derives a deterministic `ptlmock…` CID and stores the bundle only in the local server's in-memory mock store. Mock CIDs are not uploaded to public IPFS, never resolve on public gateways, and are cleared when the server restarts.
 - **Escrow is a simulated 2-of-3 state machine.** `AWAITING_DEPOSIT` → `FUNDED` → `RELEASED` or `REFUNDED`, driven by local Ed25519 sign-offs bound to the contract SHA-256. It never connects to a wallet, checks balances, or moves tokens. No real funds are touched, and networks/addresses are display-only.
-- **Render free-tier spin-down notice.** When this prototype is hosted on Render's free tier, the service spins down after a period of inactivity and the next request may take up to a minute or more to wake. In-memory state — including the mock IPFS store and escrow state held only in the served process — is not durable; downloaded bundles and receipts remain the portable artifacts. Browser-local state (active key and review chains in `localStorage`) stays in that browser only.
+- **Render free-tier spin-down notice.** When this prototype is hosted on Render's free tier, the service spins down after a period of inactivity and the next request may take up to a minute or more to wake. In-memory state — including the mock IPFS store and escrow state held only in the served process — is not durable; downloaded bundles and receipts remain the portable artifacts. Browser-local state (active key, review chains, and the **My Bouts** dashboard in `localStorage`) stays in that browser only and is never sent to the server.
 - **Pilot Study submissions are never stored on disk.** The optional `PILOT_WEBHOOK_URL` environment variable forwards a sanitized summary of each Pilot Study submission to Discord, Slack, or a custom webhook (for example n8n or Make) without writing anything to local disk or a database. When `PILOT_WEBHOOK_URL` is unset, forwarding is skipped gracefully and the on-page summary, **Copy Pilot Summary**, and **Send via Email** actions remain the delivery path.
 - **Fresh proofs are usually pending.** A calendar returns a real proof immediately, but Bitcoin anchoring completes only after the calendar batches the digest (normally minutes to hours). This demo does not upgrade pending proofs.
 - **Working prototype, not production infrastructure.** The app is for study, testing, and demonstration. Do not rely on it as legal advice, a commission filing, or a production custody/payment system.
@@ -87,7 +88,7 @@ npm test
 
 ## Using the tabs
 
-The top navigation keeps four everyday tabs — **Create Contract** (default, with the MMA Fight Contract preset selected), **Verify**, **Why PTL**, and **Pilot Study** — with a muted **Developer Tools** link on the far right containing **Keys (Ed25519)**, **Raw Bundle**, and **For Developers**.
+The top navigation keeps everyday tabs — **Create Contract** (default, with the MMA Fight Contract preset selected), **My Bouts**, **Verify**, **Why PTL**, and **Pilot Study** — with a muted **Developer Tools** link on the far right containing **Keys (Ed25519)**, **Raw Bundle**, and **For Developers**.
 
 ### Create Contract (Human Mode, default)
 
@@ -114,12 +115,25 @@ After the receipt appears, the card's **USDT multi-sig escrow (2-of-3)** panel s
 - One signature (`1/2`) keeps the escrow `FUNDED`. The second **different** signer for the same action reaches `2/2`, automatically switches the status to `RELEASED` or `REFUNDED`, and generates the canonical **Escrow Settlement Receipt**.
 - **Timestamp settlement (OpenTimestamps)** submits the settlement `digest_sha256` to the calendars; **Download Escrow Settlement (.json + .ots)** saves the receipt with a real `.ots` proof (**Pending · OpenTimestamps**) or, when no calendar is reachable, a clearly labelled `.mock.ots.json` (**Mock receipt**). Downloading the Public Proof Bundle again includes the updated `escrow` section and settlement receipt. The JSON-only download before timestamping has `ots_status: "none"`.
 
-Two downloads become available once stamping finishes:
+Two downloads (plus **Save to My Bouts**) become available once stamping finishes:
 
 - **Download Public Proof Bundle (.json + .ots)** — safe to share. It contains the format tag, both salted party hashes, the exact terms, note, timestamp, one-time public key, digest, signature, and the proof (a real `ptl-simple-<timestamp>-<digest12>.ots` file, or a `….mock.ots.json` receipt when mock). It never contains real names or salts.
 - **Download My Private Receipt (.json)** — secret; keep it private. It contains the public bundle plus your real name, salt, and party hash, and the counterparty's name, salt, and party hash, so either party can later prove that a public hash is theirs.
+- **Save to My Bouts** — adds or updates the contract in the browser-local **My Bouts** dashboard. The event/bout name, fight date, weight class, SHA-256 digest, status, public bundle, proof, and private receipt are stored only in this browser's `localStorage`. Saving while the proof is still pending records `DRAFTED`; once the proof arrives the saved record is upgraded to `ANCHORED` and kept in sync with escrow changes.
 
 The counterparty does not need to press anything: they receive the Public Proof Bundle (and `.ots` file) and verify or review it on their side. My Private Receipt holds both parties' real names and salts, so the creator can give the counterparty their own name + salt out of band if that party later wants to prove one of the public party hashes is theirs.
+
+### My Bouts (Contract Dashboard)
+
+A zero-dependency, client-side dashboard for pilot participants. Records live only in this browser under the namespaced `localStorage` key `ptl_mma_bouts_v1`; `server.mjs` remains stateless and never receives dashboard data.
+
+- **Privacy note:** *"Stored locally in this browser only — no server database. Export a backup before clearing browser data."* Because exported backups can include saved private receipts (real names and salts), keep them private.
+- **Summary bar:** **Total Bouts**, **Anchored** (status `ANCHORED`), and **Settled** (status `SETTLED`) counts update live as you save, change status, import, or delete.
+- **Saved contracts table:** each row shows Event / Bout, Date, Weight Class, short SHA-256 hash (hover for the full digest), a status dropdown (`DRAFTED`, `ANCHORED`, `WEIGH-IN`, `SETTLED`, `CANCELLED`), and quick actions. Changing the status saves immediately.
+- **Open / Verify:** loads the saved public bundle and proof (if present) into the **Verify** tab, clears any previous review state, runs the existing verification and OpenTimestamps checks unchanged, and shows the full contract receipt details.
+- **Delete:** asks for confirmation, then removes the record from this browser only.
+- **Export Dashboard (.json)** writes `ptl-mma-my-bouts-<date>.json` with format `ptl-mma-bouts-dashboard`, version `1`, an export timestamp, and the saved bouts. **Import Dashboard (.json)** accepts that export format (or a raw array of bout records), validates each record, merges by SHA-256 digest (imported records update matching bouts and preserve their workflow status), appends new bouts, and persists the result locally.
+- **Print safety:** the My Bouts tab and panel are hidden in `@media print` so the printable bout contract stays clean.
 
 ### Verify
 
@@ -420,7 +434,7 @@ The default bind address is `127.0.0.1`; override with `HOST`. The server serves
 npm test
 ```
 
-Runs Node's built-in test runner covering canonical JSON, base64url helpers, public key normalization, persistent and one-time Ed25519 signing, OpenTimestamps serialization/parsing (multi-branch trees, long varints, block-height attestations), invalid proof rejection, IPFS helpers (deterministic mock CIDs, CID input normalization, Pinata upload and failure fallback, private-key rejection, mock store, and gateway fallback), Human Mode helpers (16-byte salts, salted party hashes, canonical simple-contract records, public bundles free of names/salts, private receipts, master validation errors, and chained review payloads), the MMA Fight Contract preset (deterministic terms compilation, whitespace/CRLF/numeric normalisation, money and title-bout formatting, field validation, and unchanged record/bundle hashing without leaking fighter names), Pilot Study helpers (required-field validation, optional bouts count, formatted summary, mailto subject/body encoding, and webhook payload shape), Developer Tools inquiry helpers (focus options, validation, summary, developer mailto subject/body, and feedback payload), and escrow helpers (100 USDT accept / 100.01 and 0 reject, deterministic escrow ID from contract digest + terms, record validation, 2-of-3 release and refund settlement, 1-of-3 never settling, duplicate/conflicting signers, and settlement digest stability).
+Runs Node's built-in test runner covering canonical JSON, base64url helpers, public key normalization, persistent and one-time Ed25519 signing, OpenTimestamps serialization/parsing (multi-branch trees, long varints, block-height attestations), invalid proof rejection, IPFS helpers (deterministic mock CIDs, CID input normalization, Pinata upload and failure fallback, private-key rejection, mock store, and gateway fallback), Human Mode helpers (16-byte salts, salted party hashes, canonical simple-contract records, public bundles free of names/salts, private receipts, master validation errors, and chained review payloads), the MMA Fight Contract preset (deterministic terms compilation, whitespace/CRLF/numeric normalisation, money and title-bout formatting, field validation, and unchanged record/bundle hashing without leaking fighter names), Pilot Study helpers (required-field validation, optional bouts count, formatted summary, mailto subject/body encoding, and webhook payload shape), Developer Tools inquiry helpers (focus options, validation, summary, developer mailto subject/body, and feedback payload), My Bouts dashboard helpers (localStorage key and statuses, record validation/defaults, upsert preserving workflow status, status updates, summaries, JSON export/import, and merge behavior), and escrow helpers (100 USDT accept / 100.01 and 0 reject, deterministic escrow ID from contract digest + terms, record validation, 2-of-3 release and refund settlement, 1-of-3 never settling, duplicate/conflicting signers, and settlement digest stability).
 
 ## Project layout
 
@@ -429,11 +443,12 @@ server.mjs          static server + OTS, IPFS, escrow validation, and optional p
 .github/ISSUE_TEMPLATE/pilot-feedback.yml  GitHub issue form for structured MMA pilot feedback
 lib/ots.mjs         .ots wrapping, parsing, calendar submission, Bitcoin header check
 lib/ipfs.mjs        Pinata upload, local mock CID/store, gateway fetch
-public/index.html   tabbed UI: Create Contract (with optional escrow and MMA preset), Verify, Why PTL, Pilot Study, Developer Tools (Keys, Raw Bundle, For Developers)
+public/index.html   tabbed UI: Create Contract (with optional escrow and MMA preset), My Bouts, Verify, Why PTL, Pilot Study, Developer Tools (Keys, Raw Bundle, For Developers)
 public/styles.css   responsive light/dark styling
-public/js/app.js    UI wiring, simple-contract + escrow + review flow, verification, downloads, drag and drop
+public/js/app.js    UI wiring, simple-contract + escrow + review flow, My Bouts dashboard, verification, downloads, drag and drop
 public/js/simple.js Human Mode helpers: salts, salted party hashes, bundles, private receipts, review payloads
 public/js/mma.js   MMA Fight Contract preset: deterministic structured-field terms compiler
+public/js/bouts.js My Bouts dashboard helpers: localStorage parsing, record validation, upsert/status/delete, summaries, JSON export/import
 public/js/pilot.js Pilot Study helpers: validation, formatted summary, mailto link, webhook payload
 public/js/developer.js Developer Tools inquiry helpers: validation, summary, mailto link, feedback payload
 public/js/escrow.js USDT 2-of-3 escrow helpers: cap validation, escrow ID, sign-offs, settlement receipt
@@ -445,6 +460,7 @@ test/core.test.mjs  core unit tests
 test/ipfs.test.mjs  IPFS unit tests
 test/simple.test.mjs  Human Mode unit tests
 test/mma.test.mjs  MMA Fight Contract preset compiler tests
+test/bouts.test.mjs  My Bouts dashboard helper tests
 test/pilot.test.mjs  Pilot Study form helper tests
 test/developer.test.mjs  Developer Tools inquiry helper tests
 test/escrow.test.mjs  USDT escrow cap and 2-of-3 threshold tests

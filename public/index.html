@@ -30,6 +30,9 @@
     <button type="button" role="tab" id="tab-simple" aria-controls="panel-simple" aria-selected="true" data-tab="simple">
       Create Contract
     </button>
+    <button type="button" role="tab" id="tab-bouts" aria-controls="panel-bouts" aria-selected="false" tabindex="-1" data-tab="bouts">
+      My Bouts
+    </button>
     <button type="button" role="tab" id="tab-verify" aria-controls="panel-verify" aria-selected="false" tabindex="-1" data-tab="verify">
       Verify
     </button>
@@ -333,6 +336,7 @@
 
         <div class="btn-row">
           <button type="button" class="btn primary" id="btn-download-public" disabled>Download Public Proof Bundle (.json + .ots)</button>
+          <button type="button" class="btn" id="btn-save-bout" disabled>Save to My Bouts</button>
           <button type="button" class="btn" id="btn-print-contract">Print / Save PDF Contract</button>
           <button type="button" class="btn" id="btn-download-private" disabled>Download My Private Receipt (.json)</button>
         </div>
@@ -348,6 +352,68 @@
           <div class="step"><span class="step-num">3</span><p><strong>Two files.</strong> Share the <em>Public Proof Bundle</em> (terms + hashes + proof). Keep <em>My Private Receipt</em> (real names + salts) to prove later that a party hash is yours.</p></div>
           <div class="step"><span class="step-num">4</span><p><strong>Optional escrow (simulation).</strong> Tick the USDT escrow box to attach a 2-of-3 escrow capped at 100 USDT, bound to the contract SHA-256 and settled by local sign-offs. No wallets or real funds are ever touched.</p></div>
         </div>
+      </article>
+    </section>
+
+    <!-- My Bouts (Contract Dashboard) ---------------------------------------->
+    <section role="tabpanel" id="panel-bouts" aria-labelledby="tab-bouts" tabindex="0" hidden>
+      <div class="panel-head">
+        <h2>My Bouts</h2>
+        <p>A local contract dashboard for pilot bouts. Save a contract from Create Contract, track it from DRAFTED to SETTLED, and reopen it in Verify with one click.</p>
+      </div>
+
+      <div class="card note-card bouts-privacy">
+        <p><strong>Private by default.</strong> Stored locally in this browser only — no server database. Export a backup before clearing browser data.</p>
+        <p class="hint">Dashboard exports can include saved private receipts (real names and salts). Keep backup files private and never post them publicly.</p>
+      </div>
+
+      <div class="bouts-summary" aria-label="My Bouts totals">
+        <div class="bouts-stat">
+          <span class="bouts-stat-label">Total Bouts</span>
+          <strong id="bouts-total">0</strong>
+        </div>
+        <div class="bouts-stat">
+          <span class="bouts-stat-label">Anchored</span>
+          <strong id="bouts-anchored">0</strong>
+        </div>
+        <div class="bouts-stat">
+          <span class="bouts-stat-label">Settled</span>
+          <strong id="bouts-settled">0</strong>
+        </div>
+      </div>
+
+      <article class="card bouts-card">
+        <div class="card-head bouts-card-head">
+          <div>
+            <h3>Saved contracts</h3>
+            <p class="hint">Export / Import lets you back up or move your dashboard to another device or browser.</p>
+          </div>
+          <div class="btn-row bouts-toolbar">
+            <button type="button" class="btn small" id="btn-export-bouts">Export Dashboard (.json)</button>
+            <button type="button" class="btn small" id="btn-import-bouts">Import Dashboard (.json)</button>
+            <input type="file" id="bouts-import-file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+
+        <p class="hint" id="bouts-io-status" role="status" hidden></p>
+
+        <div class="bouts-table-wrap" id="bouts-table-wrap" hidden>
+          <table class="bouts-table">
+            <thead>
+              <tr>
+                <th scope="col">Event / Bout</th>
+                <th scope="col">Date</th>
+                <th scope="col">Weight Class</th>
+                <th scope="col">SHA-256</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="bouts-list"></tbody>
+          </table>
+        </div>
+
+        <p class="bouts-empty muted" id="bouts-empty">No saved bouts yet. Create a contract in <strong>Create Contract</strong> and click <strong>Save to My Bouts</strong>.</p>
       </article>
     </section>
 

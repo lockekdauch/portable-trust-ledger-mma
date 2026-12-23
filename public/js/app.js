@@ -60,6 +60,19 @@ import {
   validateDeveloperInput
 } from './developer.js';
 import {
+  BOUTS_STORAGE_KEY,
+  BOUT_STATUSES,
+  createBoutRecord,
+  deleteBout,
+  exportDashboardJson,
+  mergeBouts,
+  parseDashboardImport,
+  parseStoredBouts,
+  summarizeBouts,
+  updateBoutStatus,
+  upsertBout
+} from './bouts.js';
+import {
   ESCROW_NETWORKS,
   ESCROW_SIGNER_LABELS,
   ESCROW_SIGNER_ROLES,
@@ -89,6 +102,7 @@ const state = {
   proof: null,
   pin: null,
   simple: null,
+  bouts: [],
   pilot: null,
   developer: null,
   lastReview: null,
@@ -179,6 +193,7 @@ function bundleBaseName(bundle) {
 const tabButtons = Array.from(document.querySelectorAll('.tabs [role="tab"]'));
 const panels = {
   simple: $('panel-simple'),
+  bouts: $('panel-bouts'),
   verify: $('panel-verify'),
   why: $('panel-why'),
   pilot: $('panel-pilot'),
@@ -511,6 +526,7 @@ function renderSimpleReceipt() {
 
   renderSimpleEscrow();
   renderPrintContract();
+  $('btn-save-bout').disabled = !simple;
   $('simple-result').hidden = false;
   $('simple-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -763,6 +779,7 @@ async function runEscrowSignoff(action) {
     simple.bundle.escrow = updated;
     if (simple.privateReceipt?.public_bundle) simple.privateReceipt.public_bundle.escrow = updated;
     renderSimpleEscrow();
+    syncSavedBout(simple);
 
     const roleLabel = ESCROW_SIGNER_LABELS[role];
     if (updated.status === 'RELEASED' || updated.status === 'REFUNDED') {
@@ -829,6 +846,7 @@ $('btn-escrow-timestamp').addEventListener('click', async () => {
   } finally {
     button.disabled = false;
     renderSimpleEscrow();
+    syncSavedBout(simple);
   }
 });
 
@@ -860,6 +878,7 @@ $('simple-form').addEventListener('submit', async (event) => {
   const original = button.textContent;
   button.disabled = true;
   button.textContent = 'Hashing & timestamping…';
+  $('btn-save-bout').disabled = true;
 
   try {
     if (!globalThis.crypto?.subtle) {
@@ -948,7 +967,16 @@ $('simple-form').addEventListener('submit', async (event) => {
       digest,
       attempts: [],
       offlineReason: '',
-      isMma: mmaPreset
+      isMma: mmaPreset,
+      boutMeta: {
+        eventName: mmaPreset
+          ? $('mma-event-name').value.trim() || `MMA bout — ${yourName} vs ${otherName}`
+          : 'Standard contract',
+        date: mmaPreset
+          ? $('mma-fight-date').value.trim() || boutDateFromTimestamp(publicBundle.timestamp)
+          : boutDateFromTimestamp(publicBundle.timestamp),
+        weightClass: mmaPreset ? $('mma-weight-class').value.trim() || '—' : '—'
+      }
     };
     state.simple = simple;
     renderSimpleReceipt();
@@ -978,6 +1006,8 @@ $('simple-form').addEventListener('submit', async (event) => {
     renderSimpleProof();
     $('btn-download-public').disabled = false;
     $('btn-download-private').disabled = false;
+    $('btn-save-bout').disabled = false;
+    syncSavedBout(simple);
 
     if (simple.proof.kind === 'real') toast('Chain receipt created — real OpenTimestamps proof received (pending)');
     else toast('Chain receipt created — no calendar reachable, mock receipt attached', true);
@@ -986,6 +1016,7 @@ $('simple-form').addEventListener('submit', async (event) => {
   } finally {
     button.disabled = false;
     button.textContent = original;
+    $('btn-save-bout').disabled = !state.simple;
   }
 });
 
@@ -1016,6 +1047,294 @@ $('btn-download-private').addEventListener('click', () => {
   const base = simpleBaseName(simple.bundle).replace(/^ptl-simple-/, 'ptl-private-');
   downloadFile(`${base}.json`, JSON.stringify(simple.privateReceipt, null, 2) + '\n', 'application/json');
   toast('Private receipt downloaded — keep it secret (it contains real names and salts)');
+});
+
+/* My Bouts (Contract Dashboard) ----------------------------------------- */
+
+function boutDateFromTimestamp(timestamp) {
+  const value = String(timestamp || '');
+  return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : fmtDate(value);
+}
+
+function loadStoredBouts() {
+  try {
+    return parseStoredBouts(localStorage.getItem(BOUTS_STORAGE_KEY));
+  } catch {
+    return [];
+  }
+}
+
+function persistBouts() {
+  try {
+    localStorage.setItem(BOUTS_STORAGE_KEY, JSON.stringify(state.bouts));
+    return true;
+  } catch {
+    toast('Could not write to browser storage — export a dashboard backup instead.', true);
+    return false;
+  }
+}
+
+function setBoutsIoStatus(message, isError = false) {
+  const el = $('bouts-io-status');
+  if (!message) {
+    el.hidden = true;
+    el.textContent = '';
+    el.className = 'hint';
+    return;
+  }
+  el.hidden = false;
+  el.className = isError ? 'hint bad-text' : 'hint';
+  el.textContent = message;
+}
+
+function findSavedBout(id) {
+  return state.bouts.find((item) => item.id === id || item.digest_sha256 === id) || null;
+}
+
+function buildBoutRow(record) {
+  const row = document.createElement('tr');
+
+  const nameCell = document.createElement('td');
+  const name = document.createElement('span');
+  name.className = 'bout-name';
+  name.textContent = record.eventName;
+  name.title = record.eventName;
+  nameCell.append(name);
+  row.append(nameCell);
+
+  const dateCell = document.createElement('td');
+  dateCell.textContent = record.date || '—';
+  row.append(dateCell);
+
+  const weightCell = document.createElement('td');
+  weightCell.textContent = record.weightClass || '—';
+  row.append(weightCell);
+
+  const digestCell = document.createElement('td');
+  const digest = document.createElement('code');
+  digest.className = 'bouts-digest';
+  digest.textContent = `${record.digest_sha256.slice(0, 12)}…`;
+  digest.title = record.digest_sha256;
+  digestCell.append(digest);
+  row.append(digestCell);
+
+  const statusCell = document.createElement('td');
+  const select = document.createElement('select');
+  select.className = 'bouts-status-select';
+  select.dataset.action = 'status';
+  select.dataset.id = record.id;
+  select.setAttribute('aria-label', `Status for ${record.eventName}`);
+  for (const status of BOUT_STATUSES) {
+    const option = document.createElement('option');
+    option.value = status;
+    option.textContent = status;
+    option.selected = status === record.status;
+    select.append(option);
+  }
+  statusCell.append(select);
+  row.append(statusCell);
+
+  const actionsCell = document.createElement('td');
+  const actions = document.createElement('div');
+  actions.className = 'bouts-actions';
+
+  const openButton = document.createElement('button');
+  openButton.type = 'button';
+  openButton.className = 'btn small';
+  openButton.dataset.action = 'open';
+  openButton.dataset.id = record.id;
+  openButton.textContent = 'Open / Verify';
+  actions.append(openButton);
+
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'btn small danger';
+  deleteButton.dataset.action = 'delete';
+  deleteButton.dataset.id = record.id;
+  deleteButton.textContent = 'Delete';
+  actions.append(deleteButton);
+
+  actionsCell.append(actions);
+  row.append(actionsCell);
+  return row;
+}
+
+function renderBouts() {
+  const summary = summarizeBouts(state.bouts);
+  $('bouts-total').textContent = String(summary.total);
+  $('bouts-anchored').textContent = String(summary.anchored);
+  $('bouts-settled').textContent = String(summary.settled);
+
+  const list = $('bouts-list');
+  list.replaceChildren();
+  const hasBouts = state.bouts.length > 0;
+  $('bouts-empty').hidden = hasBouts;
+  $('bouts-table-wrap').hidden = !hasBouts;
+  for (const record of state.bouts) list.append(buildBoutRow(record));
+}
+
+function buildBoutFromSimple(simple, status) {
+  return createBoutRecord({
+    bundle: simple.bundle,
+    privateReceipt: simple.privateReceipt || null,
+    eventName: simple.boutMeta?.eventName || 'Untitled Bout',
+    date: simple.boutMeta?.date || '',
+    weightClass: simple.boutMeta?.weightClass || '',
+    isMma: Boolean(simple.isMma),
+    proof: simple.proof || null,
+    status
+  });
+}
+
+/** Keep an already-saved bout in sync when its proof, escrow or status changes. */
+function syncSavedBout(simple) {
+  if (!simple?.bundle || !state.bouts.length) return;
+  const digest = String(simple.bundle.digest_sha256 || '').toLowerCase();
+  const existing = state.bouts.find(
+    (item) => item.id === digest || item.digest_sha256 === digest
+  );
+  if (!existing) return;
+
+  try {
+    const result = upsertBout(state.bouts, buildBoutFromSimple(simple, existing.status));
+    let bouts = result.bouts;
+    if (existing.status === 'DRAFTED' && simple.proof) {
+      bouts = updateBoutStatus(bouts, existing.id, 'ANCHORED');
+    }
+    state.bouts = bouts;
+    if (persistBouts()) renderBouts();
+  } catch {
+    /* A malformed current contract should not break the Create Contract flow. */
+  }
+}
+
+$('btn-save-bout').addEventListener('click', () => {
+  const simple = state.simple;
+  if (!simple?.bundle) return;
+  const status = simple.proof ? 'ANCHORED' : 'DRAFTED';
+  const digest = String(simple.bundle.digest_sha256 || '').toLowerCase();
+  const existing = findSavedBout(digest);
+
+  try {
+    const record = buildBoutFromSimple(simple, status);
+    const result = upsertBout(state.bouts, record);
+    let bouts = result.bouts;
+    if (existing && existing.status === 'DRAFTED' && status === 'ANCHORED') {
+      bouts = updateBoutStatus(bouts, existing.id, 'ANCHORED');
+    }
+    state.bouts = bouts;
+    if (!persistBouts()) return;
+    renderBouts();
+    toast(
+      result.created
+        ? 'Saved to My Bouts — open the My Bouts tab to track it'
+        : 'Updated in My Bouts'
+    );
+  } catch (err) {
+    toast(err.message || 'Could not save to My Bouts', true);
+  }
+});
+
+$('bouts-list').addEventListener('change', (event) => {
+  const select = event.target.closest('select[data-action="status"]');
+  if (!select) return;
+  try {
+    state.bouts = updateBoutStatus(state.bouts, select.dataset.id, select.value);
+    if (persistBouts()) renderBouts();
+    toast(`Bout status set to ${select.value}`);
+  } catch (err) {
+    renderBouts();
+    toast(err.message || 'Could not update bout status', true);
+  }
+});
+
+$('bouts-list').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const record = findSavedBout(button.dataset.id);
+  if (!record) return;
+
+  if (button.dataset.action === 'open') {
+    void openSavedBout(record);
+    return;
+  }
+
+  if (button.dataset.action === 'delete') {
+    const confirmed = window.confirm(
+      `Delete “${record.eventName}” from My Bouts? This only removes it from this browser — export a backup first if you still need it.`
+    );
+    if (!confirmed) return;
+    state.bouts = deleteBout(state.bouts, record.id);
+    if (persistBouts()) renderBouts();
+    toast('Bout removed from My Bouts');
+  }
+});
+
+async function openSavedBout(record) {
+  state.verify = freshVerifyState();
+  state.lastReview = null;
+  verifyQueued = false;
+  resetContractReviewUi();
+
+  const json = JSON.stringify(record.publicBundle, null, 2);
+  setContractState(record.publicBundle, `${record.eventName} (My Bouts)`, json);
+  $('verify-json').value = json;
+  $('verify-cid').value = '';
+  $('ipfs-fetch-note').hidden = true;
+  $('ipfs-fetch-note').textContent = '';
+  $('file-input').value = '';
+  if (record.proof) {
+    state.verify.proof =
+      record.proof.kind === 'real'
+        ? { kind: 'real', base64: record.proof.base64 }
+        : { kind: 'mock', receipt: record.proof.receipt };
+    state.verify.proofName = `${record.eventName} (My Bouts)`;
+  }
+  updateVerifyFiles();
+  selectTab('verify');
+  await runVerification();
+}
+
+$('btn-export-bouts').addEventListener('click', () => {
+  if (!state.bouts.length) {
+    setBoutsIoStatus('No saved bouts to export yet. Save a contract from Create Contract first.', true);
+    toast('No saved bouts to export yet', true);
+    return;
+  }
+  const json = exportDashboardJson(state.bouts);
+  downloadFile(`ptl-mma-my-bouts-${new Date().toISOString().slice(0, 10)}.json`, json + '\n', 'application/json');
+  setBoutsIoStatus(
+    `Exported ${state.bouts.length} bout(s). Keep this backup private — it may contain private receipts (real names and salts).`
+  );
+  toast('My Bouts dashboard exported');
+});
+
+$('btn-import-bouts').addEventListener('click', () => $('bouts-import-file').click());
+
+$('bouts-import-file').addEventListener('change', async () => {
+  const input = $('bouts-import-file');
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+
+  try {
+    const text = await file.text();
+    const incoming = parseDashboardImport(text);
+    const before = state.bouts.length;
+    const merged = mergeBouts(state.bouts, incoming);
+    const added = merged.length - before;
+    const updated = Math.max(0, incoming.length - added);
+    state.bouts = merged;
+    if (!persistBouts()) return;
+    renderBouts();
+    const detail = added || updated ? `${added} new, ${updated} updated` : 'no changes';
+    setBoutsIoStatus(`Imported ${file.name}: ${detail}.`);
+    toast(`Dashboard imported — ${added} new bout(s)`);
+  } catch (err) {
+    const message = err.message || 'Could not import that dashboard file.';
+    setBoutsIoStatus(message, true);
+    toast(message, true);
+  }
 });
 
 /* Pilot Study ------------------------------------------------------------ */
@@ -2696,6 +3015,8 @@ $('btn-download-review').addEventListener('click', () => {
 
 /* Init ------------------------------------------------------------------ */
 
+state.bouts = loadStoredBouts();
+renderBouts();
 selectTab('simple');
 selectDevTab('identity');
 updateVerifyFiles();
