@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="A sovereign contract and review ledger with a plain-English Simple Contract mode, local Ed25519 signatures, and OpenTimestamps proofs.">
-  <title>Portable Trust Ledger</title>
+  <meta name="description" content="MMA PTL v0.1 — tamper-evident MMA fight contracts with salted party hashes, printable PDF contracts, local Ed25519 signatures, and OpenTimestamps proofs.">
+  <title>MMA PTL v0.1</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -15,8 +15,8 @@
       <div class="brand">
         <div class="mark" aria-hidden="true">PTL</div>
         <div>
-          <h1>Portable Trust Ledger</h1>
-          <p class="tagline">Simple contracts in plain English. Salted names, signed in your browser, anchored with OpenTimestamps.</p>
+          <h1>MMA PTL v0.1</h1>
+          <p class="tagline">MMA fight contracts with salted names, printable PDF, local signatures, and OpenTimestamps proofs.</p>
         </div>
       </div>
       <div class="header-badges" aria-label="Properties">
@@ -36,12 +36,15 @@
     <button type="button" role="tab" id="tab-why" aria-controls="panel-why" aria-selected="false" tabindex="-1" data-tab="why">
       <span class="tab-num">03</span> Why PTL <span class="tab-sub">(MMA)</span>
     </button>
+    <button type="button" role="tab" id="tab-pilot" aria-controls="panel-pilot" aria-selected="false" tabindex="-1" data-tab="pilot">
+      <span class="tab-num">04</span> Pilot Study
+    </button>
     <span class="tab-divider" role="presentation" aria-hidden="true">Advanced</span>
     <button type="button" role="tab" id="tab-identity" aria-controls="panel-identity" aria-selected="false" tabindex="-1" data-tab="identity">
-      <span class="tab-num">04</span> Keys <span class="tab-sub">(Ed25519)</span>
+      <span class="tab-num">05</span> Keys <span class="tab-sub">(Ed25519)</span>
     </button>
     <button type="button" role="tab" id="tab-create" aria-controls="panel-create" aria-selected="false" tabindex="-1" data-tab="create">
-      <span class="tab-num">05</span> Create &amp; Timestamp <span class="tab-sub">(raw bundle)</span>
+      <span class="tab-num">06</span> Create &amp; Timestamp <span class="tab-sub">(raw bundle)</span>
     </button>
   </nav>
 
@@ -648,6 +651,138 @@
       </article>
     </section>
 
+    <!-- Pilot Study ---------------------------------------------------------->
+    <section role="tabpanel" id="panel-pilot" aria-labelledby="tab-pilot" tabindex="0" hidden>
+      <div class="panel-head">
+        <h2>Pilot Study</h2>
+        <p>Free non-commercial pilot for fight managers, gyms, coaches, fighters, and promoters. Try the MMA Fight Contract workflow on one bout or fight card, then tell us what works and what is missing.</p>
+      </div>
+
+      <article class="card pilot-overview-card">
+        <div class="card-head">
+          <h3>Pilot study overview &amp; terms</h3>
+          <span class="chip chip-verified">Free · non-commercial</span>
+        </div>
+        <div class="pilot-overview-grid">
+          <section class="pilot-terms-box">
+            <h4>What's included</h4>
+            <p>Free non-commercial pilot access for <strong>1 bout or 1 fight card</strong>: the MMA Fight Contract preset, a printable PDF contract, and OpenTimestamps verification.</p>
+          </section>
+          <section class="pilot-terms-box">
+            <h4>What we ask in return</h4>
+            <p>Honest 5-minute feedback on workflow friction, missing bout clauses, and whether the printable PDF matches your real-world and commission needs.</p>
+          </section>
+          <section class="pilot-terms-box pilot-scope-box">
+            <h4>Scope boundary</h4>
+            <p>Tamper-evident verification and coordination layer only. This is <strong>not legal counsel</strong> and does not replace athletic commission contracts, official bout agreements, or commission filings.</p>
+          </section>
+        </div>
+      </article>
+
+      <form id="pilot-form" class="card form-card" autocomplete="off" novalidate>
+        <div class="card-head">
+          <h3>Pilot sign-up &amp; feedback</h3>
+          <span class="chip chip-none">5-minute form</span>
+        </div>
+
+        <p class="error-text" id="pilot-error" role="alert" hidden></p>
+
+        <div class="grid three">
+          <label class="field">
+            <span>Role</span>
+            <select id="pilot-role" required>
+              <option value="" selected disabled>Choose your role</option>
+              <option value="Fight Manager">Fight Manager</option>
+              <option value="Gym Owner / Coach">Gym Owner / Coach</option>
+              <option value="Promoter / Matchmaker">Promoter / Matchmaker</option>
+              <option value="Fighter">Fighter</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Name / Organization</span>
+            <input id="pilot-name-org" type="text" maxlength="160" placeholder="e.g. Rivera Fight Management" required>
+          </label>
+          <label class="field">
+            <span>Preferred contact <em>(email or Telegram/Line)</em></span>
+            <input id="pilot-contact" type="text" maxlength="160" placeholder="e.g. coach@example.com or @handle" required>
+          </label>
+        </div>
+
+        <label class="field pilot-bouts-field">
+          <span>Number of bouts / cards planned for pilot <em>(optional)</em></span>
+          <input id="pilot-bouts" type="number" min="1" max="999" step="1" inputmode="numeric" placeholder="e.g. 1">
+        </label>
+
+        <fieldset class="field pilot-question-group">
+          <legend>Feedback</legend>
+          <label class="field">
+            <span>1) Which MMA contract field was most useful?</span>
+            <textarea id="pilot-q1" rows="2" maxlength="500" placeholder="e.g. Weigh-in allowance, missed weight penalty, purse & win bonus…" required></textarea>
+          </label>
+          <label class="field">
+            <span>2) Was any important bout term or clause missing?</span>
+            <textarea id="pilot-q2" rows="2" maxlength="500" placeholder="e.g. Travel/lodging, drug testing, media obligations, injury replacement…" required></textarea>
+          </label>
+          <div class="grid two">
+            <label class="field">
+              <span>3) Did the printable PDF match what you/your commission expect?</span>
+              <select id="pilot-q3" required>
+                <option value="" selected disabled>Choose one</option>
+                <option value="Yes">Yes</option>
+                <option value="Mostly">Mostly</option>
+                <option value="No">No</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Short note <em>(optional)</em></span>
+              <input id="pilot-q3-note" type="text" maxlength="300" placeholder="e.g. needs commission stamp box or license #">
+            </label>
+            <label class="field">
+              <span>4) Would you save and verify the .json + .ots proof bundle cold?</span>
+              <select id="pilot-q4" required>
+                <option value="" selected disabled>Choose one</option>
+                <option value="Yes">Yes</option>
+                <option value="Maybe">Maybe</option>
+                <option value="Unlikely">Unlikely</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Why? <em>(optional)</em></span>
+              <input id="pilot-q4-why" type="text" maxlength="300" placeholder="e.g. need offline verification steps">
+            </label>
+          </div>
+          <label class="field">
+            <span>5) What is the single biggest friction point or improvement needed?</span>
+            <textarea id="pilot-q5" rows="2" maxlength="500" placeholder="One concrete change that would make this usable for your next bout or card." required></textarea>
+          </label>
+        </fieldset>
+
+        <label class="escrow-toggle pilot-consent">
+          <input type="checkbox" id="pilot-consent" required>
+          <span><strong>I agree to participate in the non-commercial pilot study and understand this is a verification prototype.</strong></span>
+        </label>
+
+        <div class="btn-row">
+          <button type="submit" class="btn primary" id="btn-pilot-submit">Generate Pilot Summary</button>
+        </div>
+        <p class="hint">Submitting validates the form and generates a formatted summary on this page. Nothing is stored in a database; copy the summary or send it by email. If the server has <code>PILOT_WEBHOOK_URL</code> configured, the JSON payload is also forwarded there.</p>
+      </form>
+
+      <article class="card result-card pilot-result-card" id="pilot-result" hidden>
+        <div class="card-head">
+          <h3>Pilot study summary</h3>
+          <span class="chip chip-verified" id="pilot-copy-status" hidden>Copied ✓</span>
+        </div>
+        <pre class="pilot-summary-text" id="pilot-summary-text"></pre>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btn-copy-pilot">Copy Pilot Summary</button>
+          <a class="btn" id="btn-send-pilot-email" href="mailto:lockekdauch@proton.me?subject=PTL%20MMA%20Pilot%20Study%20Submission">Send via Email</a>
+        </div>
+        <p class="hint" id="pilot-webhook-status" role="status"></p>
+      </article>
+    </section>
+
     <!-- Advanced: Keys ------------------------------------------------------->
     <section role="tabpanel" id="panel-identity" aria-labelledby="tab-identity" tabindex="0" hidden>
       <div class="panel-head">
@@ -813,7 +948,7 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>Portable Trust Ledger · local-first demo · no central database</p>
+      <p>MMA PTL v0.1 · Portable Trust Ledger · local-first demo · no central database</p>
       <p class="muted">Ed25519 signatures, salted hashes and SHA-256 hashing happen in your browser. OpenTimestamps calendars only see a digest.</p>
     </div>
   </footer>
@@ -821,7 +956,7 @@
   <!-- Print-only contract layout (shown only by @media print) ----------------->
   <article class="print-contract" id="print-contract" aria-hidden="true">
     <header class="print-header">
-      <p class="print-kicker">Portable Trust Ledger</p>
+      <p class="print-kicker">MMA PTL v0.1 · Portable Trust Ledger</p>
       <h1 id="print-title">Agreement &amp; Cryptographic Verification Receipt</h1>
       <p class="print-timestamp-row"><span>Timestamp:</span> <strong id="print-timestamp">—</strong></p>
     </header>

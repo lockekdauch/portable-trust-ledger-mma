@@ -48,6 +48,12 @@ import {
 } from './simple.js';
 import { MMA_PRESET, compileMmaContractTerms } from './mma.js';
 import {
+  buildPilotMailto,
+  buildPilotSummary,
+  buildPilotWebhookPayload,
+  validatePilotInput
+} from './pilot.js';
+import {
   ESCROW_NETWORKS,
   ESCROW_SIGNER_LABELS,
   ESCROW_SIGNER_ROLES,
@@ -77,6 +83,7 @@ const state = {
   proof: null,
   pin: null,
   simple: null,
+  pilot: null,
   lastReview: null,
   verify: {
     bundle: null,
@@ -168,7 +175,8 @@ const panels = {
   identity: $('panel-identity'),
   create: $('panel-create'),
   verify: $('panel-verify'),
-  why: $('panel-why')
+  why: $('panel-why'),
+  pilot: $('panel-pilot')
 };
 
 function selectTab(name, focus = false) {
@@ -969,6 +977,123 @@ $('btn-download-private').addEventListener('click', () => {
   const base = simpleBaseName(simple.bundle).replace(/^ptl-simple-/, 'ptl-private-');
   downloadFile(`${base}.json`, JSON.stringify(simple.privateReceipt, null, 2) + '\n', 'application/json');
   toast('Private receipt downloaded — keep it secret (it contains real names and salts)');
+});
+
+/* Pilot Study ------------------------------------------------------------ */
+
+let pilotCopyTimer = null;
+
+function readPilotForm() {
+  return {
+    role: $('pilot-role').value,
+    nameOrg: $('pilot-name-org').value,
+    contact: $('pilot-contact').value,
+    bouts: $('pilot-bouts').value,
+    q1: $('pilot-q1').value,
+    q2: $('pilot-q2').value,
+    q3: $('pilot-q3').value,
+    q3Note: $('pilot-q3-note').value,
+    q4: $('pilot-q4').value,
+    q4Why: $('pilot-q4-why').value,
+    q5: $('pilot-q5').value,
+    consent: $('pilot-consent').checked
+  };
+}
+
+function renderPilotResult() {
+  const pilot = state.pilot;
+  if (!pilot) {
+    $('pilot-result').hidden = true;
+    return;
+  }
+
+  $('pilot-summary-text').textContent = pilot.summary;
+  $('btn-send-pilot-email').href = buildPilotMailto(pilot.summary);
+  $('btn-copy-pilot').textContent = 'Copy Pilot Summary';
+  $('pilot-copy-status').hidden = true;
+  $('pilot-result').hidden = false;
+  $('pilot-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function submitPilotWebhook(payload) {
+  const status = $('pilot-webhook-status');
+  status.className = 'hint';
+  status.textContent = 'Checking optional server pilot webhook…';
+
+  try {
+    const response = await fetch('/api/pilot/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (state.pilot?.payload !== payload) return;
+
+    if (response.ok && result.forwarded) {
+      status.textContent = 'Optional pilot webhook: summary forwarded to the configured endpoint.';
+    } else if (response.ok) {
+      status.textContent =
+        'Optional pilot webhook: not configured on the server — skipped. Use Copy Pilot Summary or Send via Email.';
+    } else {
+      status.textContent =
+        'Optional pilot webhook unavailable — skipped. Your summary is ready to copy or email.';
+    }
+  } catch {
+    if (state.pilot?.payload !== payload) return;
+    status.textContent =
+      'Optional pilot webhook unreachable — skipped. Your summary is ready to copy or email.';
+  }
+}
+
+$('pilot-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const errorEl = $('pilot-error');
+  const input = readPilotForm();
+  const error = validatePilotInput(input);
+  if (error) {
+    errorEl.textContent = error.message;
+    errorEl.hidden = false;
+    const field = $(error.field);
+    if (field) field.focus();
+    toast(error.message, true);
+    return;
+  }
+
+  errorEl.hidden = true;
+  errorEl.textContent = '';
+
+  const submittedAt = new Date().toISOString();
+  const summary = buildPilotSummary(input, submittedAt);
+  const payload = buildPilotWebhookPayload(input, submittedAt);
+  state.pilot = { summary, payload };
+  renderPilotResult();
+  $('pilot-webhook-status').textContent = 'Checking optional server pilot webhook…';
+  void submitPilotWebhook(payload);
+  toast('Pilot summary generated');
+});
+
+$('btn-copy-pilot').addEventListener('click', async () => {
+  const pilot = state.pilot;
+  if (!pilot) return;
+  const button = $('btn-copy-pilot');
+  const status = $('pilot-copy-status');
+  const ok = await copyText(pilot.summary);
+  clearTimeout(pilotCopyTimer);
+
+  if (!ok) {
+    status.hidden = true;
+    toast('Could not access the clipboard — select and copy the summary manually', true);
+    return;
+  }
+
+  button.textContent = 'Copied ✓';
+  status.textContent = 'Copied ✓';
+  status.hidden = false;
+  toast('Pilot summary copied to clipboard');
+  pilotCopyTimer = setTimeout(() => {
+    button.textContent = 'Copy Pilot Summary';
+    status.hidden = true;
+  }, 2200);
 });
 
 /* Create ---------------------------------------------------------------- */

@@ -1,6 +1,6 @@
-# Portable Trust Ledger — MMA Edition
+# MMA PTL v0.1 — Portable Trust Ledger (MMA Edition)
 
-Portable Trust Ledger — MMA Edition is a minimal, local-first, zero-dependency working prototype for fighters, promoters, managers, and reviewers who want a tamper-evident record of an MMA bout agreement alongside the formal paperwork. It pairs a structured **MMA Fight Contract** preset with salted party hashes, one-time Ed25519 signatures, SHA-256 digests, OpenTimestamps proofs, and standalone proof bundles — with no central database and no account.
+MMA PTL v0.1 is a minimal, local-first, zero-dependency working prototype for fighters, promoters, managers, and reviewers who want a tamper-evident record of an MMA bout agreement alongside the formal paperwork. It pairs a structured **MMA Fight Contract** preset with salted party hashes, one-time Ed25519 signatures, SHA-256 digests, OpenTimestamps proofs, printable PDF contracts, and standalone proof bundles — with no central database and no account.
 
 > **Scope note:** Portable Trust Ledger is a tamper-evident verification and escrow coordination layer. It is **not** a replacement for athletic commission contracts, official bout agreements, regulatory filings, or legal counsel. Use it alongside formal contracts and the rules of the relevant commission and jurisdiction.
 
@@ -11,6 +11,8 @@ Portable Trust Ledger — MMA Edition is a minimal, local-first, zero-dependency
 - **OpenTimestamps anchoring across 4 calendar pools.** The contract SHA-256 digest is submitted to four public calendars (`a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `a.pool.eternitywall.com`, `ots.btc.catallaxy.com`). A real `.ots` proof is attached when a calendar accepts the digest; if none is reachable, a clearly labelled mock receipt is used and the Ed25519 signature and hash remain valid.
 - **Cold verification of `.json` + `.ots` Public Proof Bundles.** A standalone Public Proof Bundle can be dropped into **Review & Verify** without this app's database or an account. The browser recomputes the canonical SHA-256, verifies the Ed25519 signature, shows the exact terms and party hashes, and checks the OpenTimestamps proof and Bitcoin anchor.
 - **`Why PTL (MMA)` comparison page.** A dedicated tab compares a traditional MMA fight contract with Portable Trust Ledger across record and integrity, privacy vs. verification, escrow and payout flow, portability and auditability, and the legal boundary, plus a 3-step workflow summary.
+- **Print / Save PDF contract.** The Contract Receipt includes a **Print / Save PDF Contract** button that opens the native print dialog with a clean print-only layout: exact terms, timestamp, SHA-256, Party A/Party B hashes, signature, OpenTimestamps status and accepted calendar pools, wet-ink signature lines, and the prototype disclaimer.
+- **Pilot Study tab.** Fight managers, gyms, coaches, fighters, and promoters can read the non-commercial pilot terms, complete a structured 5-question feedback form, generate a formatted summary, copy it, or send it via a pre-filled email to `lockekdauch@proton.me`.
 - **Optional 2-of-3 USDT escrow workflow (simulated in demo mode).** Bound to the contract SHA-256, capped at **100 USDT**, with Party A, Party B, and Arbiter sign-offs and a downloadable **Escrow Settlement Receipt**.
 - **Review notes and raw signed bundles.** Prove a salted hash belongs to you, chain signed status notes, or use the Advanced tabs to sign raw bundles, publish digests, and optionally pin to IPFS.
 
@@ -41,6 +43,14 @@ PINATA_JWT="<your pinata jwt>" node server.mjs
 ```
 
 Without `PINATA_JWT` (or when Pinata is unreachable), **Pin to IPFS** falls back to a deterministic local mock CID. The startup log says which mode is active.
+
+To also forward Pilot Study submissions to a webhook (optional), start the server with `PILOT_WEBHOOK_URL`:
+
+```sh
+PILOT_WEBHOOK_URL="https://example.com/pilot-webhook" node server.mjs
+```
+
+When `PILOT_WEBHOOK_URL` is not set, `POST /api/pilot/submit` returns `{ "ok": true, "forwarded": false }` without error and the pilot summary stays copy/email only. No file storage or database is used for pilot submissions.
 
 Run the test suite with:
 
@@ -143,14 +153,22 @@ A static comparison page (no data is uploaded or hashed) explaining the differen
 - A 3-step visual summary: **Draft Bout Terms → Anchor & Export Bundle → Verify Cold**.
 - A prototype/demo notice: mock IPFS CIDs until `PINATA_JWT` is set, simulated escrow with no real funds, and fresh OpenTimestamps proofs pending until Bitcoin-anchored.
 
-### Advanced · 04 Keys (Ed25519)
+### 04 Pilot Study
+
+A free, non-commercial pilot tab for fight managers, gyms, coaches, fighters, and promoters:
+
+- **Overview & terms box:** what is included (free non-commercial pilot access for 1 bout or 1 fight card with the MMA Fight Contract preset, printable PDF, and OpenTimestamps verification), what is asked in return (honest 5-minute feedback on workflow friction, missing bout clauses, and PDF/commission fit), and the scope boundary (tamper-evident verification and coordination layer only — not legal counsel or a replacement for commission contracts).
+- **Sign-up & feedback form:** role (`Fight Manager`, `Gym Owner / Coach`, `Promoter / Matchmaker`, `Fighter`, `Other`), name/organization, preferred contact (email or Telegram/Line), optional number of bouts/cards planned, and 5 concise feedback questions about the most useful field, missing clauses, printable PDF fit, cold verification of the `.json` + `.ots` bundle, and the biggest friction point. A required consent checkbox must be ticked before submitting.
+- **On submit:** the form validates required fields, generates a formatted summary on the page, and offers **Copy Pilot Summary** (clipboard copy with visual confirmation) and **Send via Email** (pre-filled `mailto:lockekdauch@proton.me` with subject `PTL MMA Pilot Study Submission`). It never writes local files or requires a database. If `PILOT_WEBHOOK_URL` is configured on the server, the JSON payload is also POSTed to `/api/pilot/submit` for forwarding; otherwise forwarding is skipped gracefully. The Pilot Study tab and form are hidden in `@media print` so they never interfere with the printable bout contract.
+
+### Advanced · 05 Keys (Ed25519)
 
 Simple Contract mode does not need this tab.
 
 - **Generate key pair** creates an Ed25519 key and shows the public key as your portable ID, plus a short fingerprint.
 - **One-time use key** runs a self-test: it generates a non-extractable key, signs and verifies a payload, and drops the private key reference. Use the one-time mode in Create & Timestamp for raw one-off signatures.
 
-### Advanced · 05 Create & Timestamp (raw bundle)
+### Advanced · 06 Create & Timestamp (raw bundle)
 
 Fill in `type` (Contract or Review), optional `counterparty_pubkey`, `statement`, and `timestamp`. Pick the active key or a one-time use key, then **Sign & hash locally**.
 
@@ -379,6 +397,7 @@ The static server also proxies OpenTimestamps so the browser does not hit calend
 - `POST /api/escrow/validate` with `{ "amount_usdt": 100 }` enforces the pilot cap: it returns `200 { "ok": true, "amount_usdt": 100, "max_usdt": 100, "threshold": "2 of 3" }` for `0 < amount_usdt <= 100` (at most two decimals), and `400 { "error": "…", "max_usdt": 100 }` for `100.01`, `0`, negative, missing, or non-numeric amounts. If an `"escrow"` object is included in the body (optionally with `"contract_digest"`), the full record shape, cap, threshold, signers, and contract binding are validated too.
 - `POST /api/ipfs/pin` with the signed bundle JSON as the body (never a private key; fields matching private/secret/seed/mnemonic/passphrase/password/jwk are rejected with `400`). With `PINATA_JWT` set it uploads `pinataContent` (the bundle minus `ipfs_cid`/`ipfs_mock`) to Pinata and returns `{ "cid", "gateway_url", "mock": false }`. Without the JWT, or on any Pinata/network failure, it returns `{ "cid": "ptlmock…", "gateway_url": null, "mock": true, "reason": "…" }` and saves the bundle in the in-memory mock store. Both paths return HTTP 200 on success or graceful fallback.
 - `GET /api/ipfs/fetch?cid=<cid>` resolves mock CIDs from the in-memory mock store (404 if missing) and real CIDs from public gateways in order (502 if all fail). It returns `{ "cid", "mock", "gateway_url", "source", "bundle" }`.
+- `POST /api/pilot/submit` accepts the Pilot Study JSON payload. If `PILOT_WEBHOOK_URL` is set, it forwards the JSON there with an 8-second timeout and returns `{ "ok": true, "forwarded": true }` on success, or `{ "ok": true, "forwarded": false, "reason": "…" }` when forwarding fails. Without `PILOT_WEBHOOK_URL` it returns `200 { "ok": true, "forwarded": false, "reason": "PILOT_WEBHOOK_URL is not configured" }` without throwing.
 
 The default bind address is `127.0.0.1`; override with `HOST`. The server serves files only from `public/`, sets a restrictive Content-Security-Policy, and rejects bodies over 2 MB.
 
@@ -388,19 +407,20 @@ The default bind address is `127.0.0.1`; override with `HOST`. The server serves
 npm test
 ```
 
-Runs Node's built-in test runner covering canonical JSON, base64url helpers, public key normalization, persistent and one-time Ed25519 signing, OpenTimestamps serialization/parsing (multi-branch trees, long varints, block-height attestations), invalid proof rejection, IPFS helpers (deterministic mock CIDs, CID input normalization, Pinata upload and failure fallback, private-key rejection, mock store, and gateway fallback), Human Mode helpers (16-byte salts, salted party hashes, canonical simple-contract records, public bundles free of names/salts, private receipts, master validation errors, and chained review payloads), the MMA Fight Contract preset (deterministic terms compilation, whitespace/CRLF/numeric normalisation, money and title-bout formatting, field validation, and unchanged record/bundle hashing without leaking fighter names), and escrow helpers (100 USDT accept / 100.01 and 0 reject, deterministic escrow ID from contract digest + terms, record validation, 2-of-3 release and refund settlement, 1-of-3 never settling, duplicate/conflicting signers, and settlement digest stability).
+Runs Node's built-in test runner covering canonical JSON, base64url helpers, public key normalization, persistent and one-time Ed25519 signing, OpenTimestamps serialization/parsing (multi-branch trees, long varints, block-height attestations), invalid proof rejection, IPFS helpers (deterministic mock CIDs, CID input normalization, Pinata upload and failure fallback, private-key rejection, mock store, and gateway fallback), Human Mode helpers (16-byte salts, salted party hashes, canonical simple-contract records, public bundles free of names/salts, private receipts, master validation errors, and chained review payloads), the MMA Fight Contract preset (deterministic terms compilation, whitespace/CRLF/numeric normalisation, money and title-bout formatting, field validation, and unchanged record/bundle hashing without leaking fighter names), Pilot Study helpers (required-field validation, optional bouts count, formatted summary, mailto subject/body encoding, and webhook payload shape), and escrow helpers (100 USDT accept / 100.01 and 0 reject, deterministic escrow ID from contract digest + terms, record validation, 2-of-3 release and refund settlement, 1-of-3 never settling, duplicate/conflicting signers, and settlement digest stability).
 
 ## Project layout
 
 ```
-server.mjs          static server + OTS, IPFS, and escrow validation endpoints (Node built-ins only)
+server.mjs          static server + OTS, IPFS, escrow validation, and optional pilot webhook endpoints (Node built-ins only)
 lib/ots.mjs         .ots wrapping, parsing, calendar submission, Bitcoin header check
 lib/ipfs.mjs        Pinata upload, local mock CID/store, gateway fetch
-public/index.html   tabbed UI: Simple Contract (with optional escrow and MMA preset), Review & Verify, Why PTL (MMA), Advanced (Keys, Create & Timestamp)
+public/index.html   tabbed UI: Simple Contract (with optional escrow and MMA preset), Review & Verify, Why PTL (MMA), Pilot Study, Advanced (Keys, Create & Timestamp)
 public/styles.css   responsive light/dark styling
 public/js/app.js    UI wiring, simple-contract + escrow + review flow, verification, downloads, drag and drop
 public/js/simple.js Human Mode helpers: salts, salted party hashes, bundles, private receipts, review payloads
 public/js/mma.js   MMA Fight Contract preset: deterministic structured-field terms compiler
+public/js/pilot.js Pilot Study helpers: validation, formatted summary, mailto link, webhook payload
 public/js/escrow.js USDT 2-of-3 escrow helpers: cap validation, escrow ID, sign-offs, settlement receipt
 public/js/identity.js  key generation, storage, signing, ephemeral key handling
 public/js/canonical.js canonical JSON and encoding helpers

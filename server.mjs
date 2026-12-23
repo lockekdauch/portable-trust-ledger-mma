@@ -152,6 +152,43 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/pilot/submit') {
+      const body = await readJson(req);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return sendJson(res, 400, { error: 'Pilot submission must be a JSON object' });
+      }
+      const webhookUrl = String(process.env.PILOT_WEBHOOK_URL || '').trim();
+      if (!webhookUrl) {
+        return sendJson(res, 200, {
+          ok: true,
+          forwarded: false,
+          reason: 'PILOT_WEBHOOK_URL is not configured'
+        });
+      }
+      try {
+        const response = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) {
+          return sendJson(res, 200, {
+            ok: true,
+            forwarded: false,
+            reason: `Webhook returned HTTP ${response.status}`
+          });
+        }
+        return sendJson(res, 200, { ok: true, forwarded: true });
+      } catch {
+        return sendJson(res, 200, {
+          ok: true,
+          forwarded: false,
+          reason: 'Webhook request failed'
+        });
+      }
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/ipfs/pin') {
       const bundle = await readJson(req);
       const result = await pinBundle(bundle, { jwt: process.env.PINATA_JWT, mockStore: mockPins });
@@ -198,6 +235,11 @@ server.listen(PORT, HOST, () => {
     process.env.PINATA_JWT?.trim()
       ? 'IPFS pinning: Pinata (PINATA_JWT is set); offline/API errors fall back to local mock CIDs.'
       : 'IPFS pinning: local mock CIDs (PINATA_JWT is not set).'
+  );
+  console.log(
+    process.env.PILOT_WEBHOOK_URL?.trim()
+      ? 'Pilot study webhook: configured (submissions are also forwarded server-side).'
+      : 'Pilot study webhook: not configured (submissions stay copy/email only).'
   );
   console.log('Press Ctrl+C to stop.');
 });
