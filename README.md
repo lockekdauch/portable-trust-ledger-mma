@@ -1,6 +1,6 @@
-# MMA PTL v0.1 — Portable Trust Ledger (MMA Edition)
+# Portable Trust Ledger — MMA (v0.1)
 
-MMA PTL v0.1 is a minimal, local-first, zero-dependency working prototype for fighters, promoters, managers, and reviewers who want a tamper-evident record of an MMA bout agreement alongside the formal paperwork. It pairs a structured **MMA Fight Contract** preset with salted party hashes, one-time Ed25519 signatures, SHA-256 digests, OpenTimestamps proofs, printable PDF contracts, and standalone proof bundles — with no central database and no account.
+Portable Trust Ledger — MMA is a minimal, local-first, zero-dependency working prototype for fighters, promoters, managers, and reviewers who want a tamper-evident record of an MMA bout agreement alongside the formal paperwork. It pairs a structured **MMA Fight Contract** preset with salted party hashes, one-time Ed25519 signatures, SHA-256 digests, OpenTimestamps proofs, printable PDF contracts, and standalone proof bundles — with no central database and no account.
 
 > **Scope note:** Portable Trust Ledger is a tamper-evident verification and escrow coordination layer. It is **not** a replacement for athletic commission contracts, official bout agreements, regulatory filings, or legal counsel. Use it alongside formal contracts and the rules of the relevant commission and jurisdiction.
 
@@ -9,12 +9,13 @@ MMA PTL v0.1 is a minimal, local-first, zero-dependency working prototype for fi
 - **MMA Fight Contract preset (Human Mode, default).** A structured form compiles fight fields deterministically into the exact Contract Terms text: event name, fight date, location; fighter A / fighter B roles; weight class and weigh-in allowance; bout format (rounds, minutes per round, title bout); purse and win bonus (show money, win bonus, currency or USDT); pre-fight medicals, missed weight penalty %, and cancellation / replacement clause; ruleset and jurisdiction. This is the preset selected on initial page load. The plain-English **Standard contract** preset remains available in the selector unchanged.
 - **Privacy-separated salted party hashes.** Fighter real names are never placed in the compiled terms or Public Proof Bundle. Each party is represented by `SHA-256(name + ":" + 16-byte salt)` (64 lowercase hex characters); the real names and random salts stay in **My Private Receipt**.
 - **OpenTimestamps anchoring across 4 calendar pools.** The contract SHA-256 digest is submitted to four public calendars (`a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `a.pool.eternitywall.com`, `ots.btc.catallaxy.com`). A real `.ots` proof is attached when a calendar accepts the digest; if none is reachable, a clearly labelled mock receipt is used and the Ed25519 signature and hash remain valid.
-- **Cold verification of `.json` + `.ots` Public Proof Bundles.** A standalone Public Proof Bundle can be dropped into **Review & Verify** without this app's database or an account. The browser recomputes the canonical SHA-256, verifies the Ed25519 signature, shows the exact terms and party hashes, and checks the OpenTimestamps proof and Bitcoin anchor.
-- **`Why PTL (MMA)` comparison page.** A dedicated tab compares a traditional MMA fight contract with Portable Trust Ledger across record and integrity, privacy vs. verification, escrow and payout flow, portability and auditability, and the legal boundary, plus a 3-step workflow summary.
+- **Cold verification of `.json` + `.ots` Public Proof Bundles.** A standalone Public Proof Bundle can be dropped into **Verify** without this app's database or an account. The browser recomputes the canonical SHA-256, verifies the Ed25519 signature, shows the exact terms and party hashes, and checks the OpenTimestamps proof and Bitcoin anchor.
+- **`Why PTL` comparison page.** A dedicated tab compares a traditional MMA fight contract with Portable Trust Ledger across record and integrity, privacy vs. verification, escrow and payout flow, portability and auditability, and the legal boundary, plus a 3-step workflow summary.
 - **Print / Save PDF contract.** The Contract Receipt includes a **Print / Save PDF Contract** button that opens the native print dialog with a clean print-only layout: exact terms, timestamp, SHA-256, Party A/Party B hashes, signature, OpenTimestamps status and accepted calendar pools, wet-ink signature lines, and the prototype disclaimer.
 - **Pilot Study tab.** Fight managers, gyms, coaches, fighters, and promoters can read the non-commercial pilot terms, complete a structured 5-question feedback form, generate a formatted summary, copy it, or send it via a pre-filled email to `lockekdauch@proton.me`.
 - **Optional 2-of-3 USDT escrow workflow (simulated in demo mode).** Bound to the contract SHA-256, capped at **100 USDT**, with Party A, Party B, and Arbiter sign-offs and a downloadable **Escrow Settlement Receipt**.
-- **Review notes and raw signed bundles.** Prove a salted hash belongs to you, chain signed status notes, or use the Advanced tabs to sign raw bundles, publish digests, and optionally pin to IPFS.
+- **Review notes and raw signed bundles.** Prove a salted hash belongs to you, chain signed status notes, or open **Developer Tools → Raw Bundle** to sign raw bundles, publish digests, and optionally pin to IPFS.
+- **Developer Tools → For Developers.** A technical brief (zero-dependency Node.js, SHA-256 + salted party hashes, OpenTimestamps across 4 pools, PolyForm Noncommercial 1.0.0, `npm test`), scoped contribution areas (IPFS pinning via `PINATA_JWT`, commission-specific PDF layouts, UI/UX refinements, automated verification tooling), a protected-core note, and an inline partner/developer inquiry form with **Copy Summary** and pre-filled `mailto:lockekdauch@proton.me` subject `PTL MMA Developer Inquiry`.
 
 ## Demo mode boundaries
 
@@ -86,9 +87,9 @@ npm test
 
 ## Using the tabs
 
-The tab bar starts with three everyday tabs and puts the raw tools under an **Advanced** divider.
+The top navigation keeps four everyday tabs — **Create Contract** (default, with the MMA Fight Contract preset selected), **Verify**, **Why PTL**, and **Pilot Study** — with a muted **Developer Tools** link on the far right containing **Keys (Ed25519)**, **Raw Bundle**, and **For Developers**.
 
-### 01 Simple Contract (Human Mode, default)
+### Create Contract (Human Mode, default)
 
 No keys to manage. Fill in **Your real name**, **Counterparty's real name**, **Contract terms** (plain text), and optionally a **Date** and **Note**, then press **Get Chain Receipt (OpenTimestamps)**. In the background the app:
 
@@ -120,7 +121,7 @@ Two downloads become available once stamping finishes:
 
 The counterparty does not need to press anything: they receive the Public Proof Bundle (and `.ots` file) and verify or review it on their side. My Private Receipt holds both parties' real names and salts, so the creator can give the counterparty their own name + salt out of band if that party later wants to prove one of the public party hashes is theirs.
 
-### 02 Review & Verify
+### Verify
 
 Drop or paste a **Public Proof Bundle**, **My Private Receipt**, or a raw signed bundle. Files dropped together are verified immediately; pasted JSON verifies on paste, with **Verify** or `Ctrl/Cmd+Enter` as manual triggers. A `.ots` proof or mock receipt can be dropped at the same time, or dropped later; the contract or bundle that is already loaded is kept and re-checked.
 
@@ -146,7 +147,7 @@ Stale results are cleared before each new check, so an old verdict or proof stat
 
 Verification needs no account. Signature, hash, and name+salt checks are local; proof checking and real IPFS gateway fetches go through this local server.
 
-### 03 Why PTL (MMA)
+### Why PTL
 
 A static comparison page (no data is uploaded or hashed) explaining the difference between a traditional MMA fight contract and Portable Trust Ledger:
 
@@ -154,7 +155,7 @@ A static comparison page (no data is uploaded or hashed) explaining the differen
 - A 3-step visual summary: **Draft Bout Terms → Anchor & Export Bundle → Verify Cold**.
 - A prototype/demo notice: mock IPFS CIDs until `PINATA_JWT` is set, simulated escrow with no real funds, and fresh OpenTimestamps proofs pending until Bitcoin-anchored.
 
-### 04 Pilot Study
+### Pilot Study
 
 A free, non-commercial pilot tab for fight managers, gyms, coaches, fighters, and promoters:
 
@@ -163,14 +164,14 @@ A free, non-commercial pilot tab for fight managers, gyms, coaches, fighters, an
 - **On submit:** the form validates required fields, generates a formatted summary on the page, and offers **Copy Pilot Summary** (clipboard copy with visual confirmation) and **Send via Email** (pre-filled `mailto:lockekdauch@proton.me` with subject `PTL MMA Pilot Study Submission`). It also POSTs the form fields plus `presetVersion: "mma-v1"` to `/api/pilot-feedback` and reports the result in `#pilot-submit-status`: if the server forwarded the summary (`forwarded: true`), the status says it was received and forwarded for review; otherwise the status tells the user to use Copy or Send via Email to complete the submission. It never writes local files or requires a database. If `PILOT_WEBHOOK_URL` is configured on the server, a sanitized summary is also forwarded to Discord, Slack, or a custom webhook; otherwise forwarding is skipped gracefully. The Pilot Study tab and form are hidden in `@media print` so they never interfere with the printable bout contract.
 - **GitHub issue template:** `.github/ISSUE_TEMPLATE/pilot-feedback.yml` provides an **MMA Pilot Feedback** issue form (labels `pilot-feedback`, `mma`) with a privacy warning, required role dropdown, `preset_version` defaulting to `mma-v1`, and fields for missing clauses, printable PDF fit, and the biggest friction point.
 
-### Advanced · 05 Keys (Ed25519)
+### Developer Tools · Keys (Ed25519)
 
-Simple Contract mode does not need this tab.
+Create Contract mode does not need this tab.
 
 - **Generate key pair** creates an Ed25519 key and shows the public key as your portable ID, plus a short fingerprint.
-- **One-time use key** runs a self-test: it generates a non-extractable key, signs and verifies a payload, and drops the private key reference. Use the one-time mode in Create & Timestamp for raw one-off signatures.
+- **One-time use key** runs a self-test: it generates a non-extractable key, signs and verifies a payload, and drops the private key reference. Use the one-time mode in Raw Bundle for raw one-off signatures.
 
-### Advanced · 06 Create & Timestamp (raw bundle)
+### Developer Tools · Raw Bundle
 
 Fill in `type` (Contract or Review), optional `counterparty_pubkey`, `statement`, and `timestamp`. Pick the active key or a one-time use key, then **Sign & hash locally**.
 
@@ -179,6 +180,16 @@ Fill in `type` (Contract or Review), optional `counterparty_pubkey`, `statement`
 - **Publish to OpenTimestamps** sends only the SHA-256 digest to the calendars. If a calendar accepts it, **Download .ots proof** saves a real `.ots` file. If every calendar fails (offline, rate-limited, blocked), the app creates a clearly named `.mock.ots.json` receipt instead and labels it **MOCK**. The signature and hash are still valid in that case; only the external timestamp is missing.
 - **Pin to IPFS** (next to Publish) sends the signed bundle — no private keys, no IPFS metadata — to `POST /api/ipfs/pin`. With `PINATA_JWT` set it is pinned through Pinata and the panel shows the CID, a gateway link, and **Pinned · IPFS**. Without a JWT or if Pinata fails, it shows **MOCK · local** with a deterministic mock CID and the reason. **Include `ipfs_cid` in the downloaded bundle metadata** (checked by default) adds `ipfs_cid` (and `ipfs_mock: true` for mock pins) to the downloaded/copied JSON. Those fields are outside the canonical payload, so the signature and digest do not change. The pinned JSON is the bundle *without* `ipfs_cid`/`ipfs_mock`.
 - After a one-time key signature, the private key reference has already been dropped.
+
+### Developer Tools · For Developers
+
+A short brief and contact path for contributors, auditors, and partners:
+
+- **Brief:** zero-dependency Node.js, SHA-256 digests + salted party hashes (`SHA-256(name + ":" + 16-byte salt)`), OpenTimestamps across 4 calendar pools, PolyForm Noncommercial 1.0.0, and the passing `npm test` suite.
+- **Scoped contribution areas:** IPFS pinning (`PINATA_JWT`), commission-specific PDF layouts, UI/UX refinements, and automated verification tooling.
+- **Protected core:** hashing, salts, Ed25519 signatures, OTS anchoring, and Verify logic stay strictly deterministic and human-gated.
+- **Inquiry form:** Name / Handle, Focus (`Contract Work`, `Technical Partner`, `Audit`, `Commercial License`), Email or Telegram, and a short message. Submitting generates a formatted summary with a one-click **Copy Summary** button and a pre-filled `mailto:lockekdauch@proton.me?subject=PTL%20MMA%20Developer%20Inquiry` link. The same submission is POSTed to `/api/pilot-feedback` with `role: "Developer / Partner"` and `agreed: true`; it is forwarded only if `PILOT_WEBHOOK_URL` is configured. Nothing is stored on disk.
+- **Print safety:** the header, navigation, Developer Tools tabs, and inquiry form are all hidden by `@media print` so the printable bout contract stays clean.
 
 ## File formats
 
@@ -409,7 +420,7 @@ The default bind address is `127.0.0.1`; override with `HOST`. The server serves
 npm test
 ```
 
-Runs Node's built-in test runner covering canonical JSON, base64url helpers, public key normalization, persistent and one-time Ed25519 signing, OpenTimestamps serialization/parsing (multi-branch trees, long varints, block-height attestations), invalid proof rejection, IPFS helpers (deterministic mock CIDs, CID input normalization, Pinata upload and failure fallback, private-key rejection, mock store, and gateway fallback), Human Mode helpers (16-byte salts, salted party hashes, canonical simple-contract records, public bundles free of names/salts, private receipts, master validation errors, and chained review payloads), the MMA Fight Contract preset (deterministic terms compilation, whitespace/CRLF/numeric normalisation, money and title-bout formatting, field validation, and unchanged record/bundle hashing without leaking fighter names), Pilot Study helpers (required-field validation, optional bouts count, formatted summary, mailto subject/body encoding, and webhook payload shape), and escrow helpers (100 USDT accept / 100.01 and 0 reject, deterministic escrow ID from contract digest + terms, record validation, 2-of-3 release and refund settlement, 1-of-3 never settling, duplicate/conflicting signers, and settlement digest stability).
+Runs Node's built-in test runner covering canonical JSON, base64url helpers, public key normalization, persistent and one-time Ed25519 signing, OpenTimestamps serialization/parsing (multi-branch trees, long varints, block-height attestations), invalid proof rejection, IPFS helpers (deterministic mock CIDs, CID input normalization, Pinata upload and failure fallback, private-key rejection, mock store, and gateway fallback), Human Mode helpers (16-byte salts, salted party hashes, canonical simple-contract records, public bundles free of names/salts, private receipts, master validation errors, and chained review payloads), the MMA Fight Contract preset (deterministic terms compilation, whitespace/CRLF/numeric normalisation, money and title-bout formatting, field validation, and unchanged record/bundle hashing without leaking fighter names), Pilot Study helpers (required-field validation, optional bouts count, formatted summary, mailto subject/body encoding, and webhook payload shape), Developer Tools inquiry helpers (focus options, validation, summary, developer mailto subject/body, and feedback payload), and escrow helpers (100 USDT accept / 100.01 and 0 reject, deterministic escrow ID from contract digest + terms, record validation, 2-of-3 release and refund settlement, 1-of-3 never settling, duplicate/conflicting signers, and settlement digest stability).
 
 ## Project layout
 
@@ -418,12 +429,13 @@ server.mjs          static server + OTS, IPFS, escrow validation, and optional p
 .github/ISSUE_TEMPLATE/pilot-feedback.yml  GitHub issue form for structured MMA pilot feedback
 lib/ots.mjs         .ots wrapping, parsing, calendar submission, Bitcoin header check
 lib/ipfs.mjs        Pinata upload, local mock CID/store, gateway fetch
-public/index.html   tabbed UI: Simple Contract (with optional escrow and MMA preset), Review & Verify, Why PTL (MMA), Pilot Study, Advanced (Keys, Create & Timestamp)
+public/index.html   tabbed UI: Create Contract (with optional escrow and MMA preset), Verify, Why PTL, Pilot Study, Developer Tools (Keys, Raw Bundle, For Developers)
 public/styles.css   responsive light/dark styling
 public/js/app.js    UI wiring, simple-contract + escrow + review flow, verification, downloads, drag and drop
 public/js/simple.js Human Mode helpers: salts, salted party hashes, bundles, private receipts, review payloads
 public/js/mma.js   MMA Fight Contract preset: deterministic structured-field terms compiler
 public/js/pilot.js Pilot Study helpers: validation, formatted summary, mailto link, webhook payload
+public/js/developer.js Developer Tools inquiry helpers: validation, summary, mailto link, feedback payload
 public/js/escrow.js USDT 2-of-3 escrow helpers: cap validation, escrow ID, sign-offs, settlement receipt
 public/js/identity.js  key generation, storage, signing, ephemeral key handling
 public/js/canonical.js canonical JSON and encoding helpers
@@ -433,6 +445,8 @@ test/core.test.mjs  core unit tests
 test/ipfs.test.mjs  IPFS unit tests
 test/simple.test.mjs  Human Mode unit tests
 test/mma.test.mjs  MMA Fight Contract preset compiler tests
+test/pilot.test.mjs  Pilot Study form helper tests
+test/developer.test.mjs  Developer Tools inquiry helper tests
 test/escrow.test.mjs  USDT escrow cap and 2-of-3 threshold tests
 ```
 

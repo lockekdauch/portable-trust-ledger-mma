@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="MMA PTL v0.1 — tamper-evident MMA fight contracts with salted party hashes, printable PDF contracts, local Ed25519 signatures, and OpenTimestamps proofs.">
-  <title>MMA PTL v0.1</title>
+  <meta name="description" content="Portable Trust Ledger — MMA v0.1: tamper-evident bout contracts with private party hashes and printable PDFs.">
+  <title>Portable Trust Ledger — MMA</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -15,8 +15,8 @@
       <div class="brand">
         <div class="mark" aria-hidden="true">PTL</div>
         <div>
-          <h1>MMA PTL v0.1</h1>
-          <p class="tagline">MMA fight contracts with salted names, printable PDF, local signatures, and OpenTimestamps proofs.</p>
+          <h1>Portable Trust Ledger — MMA <span class="version-badge">v0.1</span></h1>
+          <p class="tagline">Tamper-evident bout contracts with private party hashes and printable PDFs.</p>
         </div>
       </div>
       <div class="header-badges" aria-label="Properties">
@@ -28,23 +28,19 @@
 
   <nav class="wrap tabs" role="tablist" aria-label="Sections">
     <button type="button" role="tab" id="tab-simple" aria-controls="panel-simple" aria-selected="true" data-tab="simple">
-      <span class="tab-num">01</span> Simple Contract <span class="tab-sub">(plain English)</span>
+      Create Contract
     </button>
     <button type="button" role="tab" id="tab-verify" aria-controls="panel-verify" aria-selected="false" tabindex="-1" data-tab="verify">
-      <span class="tab-num">02</span> Review &amp; Verify
+      Verify
     </button>
     <button type="button" role="tab" id="tab-why" aria-controls="panel-why" aria-selected="false" tabindex="-1" data-tab="why">
-      <span class="tab-num">03</span> Why PTL <span class="tab-sub">(MMA)</span>
+      Why PTL
     </button>
     <button type="button" role="tab" id="tab-pilot" aria-controls="panel-pilot" aria-selected="false" tabindex="-1" data-tab="pilot">
-      <span class="tab-num">04</span> Pilot Study
+      Pilot Study
     </button>
-    <span class="tab-divider" role="presentation" aria-hidden="true">Advanced</span>
-    <button type="button" role="tab" id="tab-identity" aria-controls="panel-identity" aria-selected="false" tabindex="-1" data-tab="identity">
-      <span class="tab-num">05</span> Keys <span class="tab-sub">(Ed25519)</span>
-    </button>
-    <button type="button" role="tab" id="tab-create" aria-controls="panel-create" aria-selected="false" tabindex="-1" data-tab="create">
-      <span class="tab-num">06</span> Create &amp; Timestamp <span class="tab-sub">(raw bundle)</span>
+    <button type="button" role="tab" id="tab-developer" class="tab-developer" aria-controls="panel-developer" aria-selected="false" tabindex="-1" data-tab="developer">
+      Developer Tools
     </button>
   </nav>
 
@@ -52,8 +48,8 @@
     <!-- Simple Contract ------------------------------------------------------>
     <section role="tabpanel" id="panel-simple" aria-labelledby="tab-simple" tabindex="0">
       <div class="panel-head">
-        <h2>Simple contract in plain English</h2>
-        <p>No keys to manage. Type both real names and the deal; the app generates a random salt for each party, signs automatically with a one-off Ed25519 key, and gets an OpenTimestamps receipt for the hash.</p>
+        <h2>Create a bout contract</h2>
+        <p>No keys to manage. The MMA Fight Contract preset is selected by default; switch to Standard contract for plain-text terms. Enter both real names and the deal — the app salts and hashes the names, signs with a one-off Ed25519 key, and gets an OpenTimestamps receipt for the hash.</p>
       </div>
 
       <form id="simple-form" class="card form-card" autocomplete="off" novalidate>
@@ -783,12 +779,20 @@
       </article>
     </section>
 
-    <!-- Advanced: Keys ------------------------------------------------------->
-    <section role="tabpanel" id="panel-identity" aria-labelledby="tab-identity" tabindex="0" hidden>
-      <div class="panel-head">
-        <h2>Advanced · your keys, your identity</h2>
-        <p>An Ed25519 public key is your portable ID. The private key is generated in this browser and never sent to the server. Simple Contract mode does not need anything on this tab.</p>
+    <!-- Developer Tools ------------------------------------------------------>
+    <section role="tabpanel" id="panel-developer" aria-labelledby="tab-developer" tabindex="0" hidden>
+      <div class="dev-tabs" role="tablist" aria-label="Developer tools">
+        <button type="button" role="tab" id="tab-identity" aria-controls="panel-identity" aria-selected="true" data-dev-tab="identity">Keys (Ed25519)</button>
+        <button type="button" role="tab" id="tab-create" aria-controls="panel-create" aria-selected="false" tabindex="-1" data-dev-tab="create">Raw Bundle</button>
+        <button type="button" role="tab" id="tab-for-developers" aria-controls="panel-for-developers" aria-selected="false" tabindex="-1" data-dev-tab="developers">For Developers</button>
       </div>
+
+      <!-- Developer Tools · Keys ---------------------------------------------->
+      <section role="tabpanel" id="panel-identity" aria-labelledby="tab-identity" tabindex="0">
+        <div class="panel-head">
+          <h2>Keys (Ed25519)</h2>
+          <p>An Ed25519 public key is your portable ID. The private key is generated in this browser and never sent to the server. Create Contract mode does not need anything on this tab.</p>
+        </div>
 
       <div class="grid two">
         <article class="card">
@@ -850,12 +854,12 @@
       </article>
     </section>
 
-    <!-- Advanced: Create & Timestamp (raw bundle) ---------------------------->
-    <section role="tabpanel" id="panel-create" aria-labelledby="tab-create" tabindex="0" hidden>
-      <div class="panel-head">
-        <h2>Advanced · create &amp; timestamp a raw bundle</h2>
-        <p>Write the record, sign it locally, then publish its hash. The signed bundle is the portable artifact. For everyday contracts use Simple Contract instead.</p>
-      </div>
+      <!-- Developer Tools · Raw Bundle ---------------------------------------->
+      <section role="tabpanel" id="panel-create" aria-labelledby="tab-create" tabindex="0" hidden>
+        <div class="panel-head">
+          <h2>Raw Bundle</h2>
+          <p>Write the record, sign it locally, then publish its hash. The signed bundle is the portable artifact. For everyday contracts use Create Contract instead.</p>
+        </div>
 
       <form id="create-form" class="card form-card" autocomplete="off">
         <div class="grid two">
@@ -943,12 +947,110 @@
           </label>
         </div>
       </article>
+      </section>
+
+      <!-- Developer Tools · For Developers ----------------------------------->
+      <section role="tabpanel" id="panel-for-developers" aria-labelledby="tab-for-developers" tabindex="0" hidden>
+        <div class="panel-head">
+          <h2>For Developers</h2>
+          <p>A short technical brief for contributors, auditors, and partners — plus a direct line to the maintainer.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <div class="card-head">
+              <h3>Project brief</h3>
+              <span class="chip chip-verified">Zero dependencies</span>
+            </div>
+            <ul class="dev-list">
+              <li><strong>Runtime:</strong> zero-dependency Node.js with built-in modules only and a static browser UI.</li>
+              <li><strong>Cryptography:</strong> SHA-256 digests and salted party hashes (<code>SHA-256(name + ":" + 16-byte salt)</code>), signed locally with Ed25519.</li>
+              <li><strong>Anchoring:</strong> OpenTimestamps across 4 public calendar pools, verifiable cold from a <code>.json</code> + <code>.ots</code> bundle.</li>
+              <li><strong>License:</strong> PolyForm Noncommercial 1.0.0 — non-commercial study, testing, and personal use; commercial use requires written permission.</li>
+              <li><strong>Tests:</strong> passing test suite via <code>npm test</code>.</li>
+            </ul>
+            <p class="hint">Run locally with <code>node server.mjs</code>. See <code>README.md</code> for the API, file formats, and verification notes.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Scoped contribution areas</h3>
+              <span class="chip chip-none">Non-commercial</span>
+            </div>
+            <ul class="dev-list">
+              <li><strong>IPFS pinning (<code>PINATA_JWT</code>):</strong> real Pinata pinning with graceful local mock fallback.</li>
+              <li><strong>Commission-specific PDF layouts:</strong> state and commission print variants alongside the printable bout contract.</li>
+              <li><strong>UI/UX refinements:</strong> calm, low-friction flows for fighters, managers, and promoters.</li>
+              <li><strong>Automated verification tooling:</strong> cold-check helpers and regression coverage for proof bundles.</li>
+            </ul>
+          </article>
+        </div>
+
+        <article class="card note-card dev-core-note">
+          <h3>Protected core</h3>
+          <p>Hashing, party salts, Ed25519 signatures, OpenTimestamps anchoring, and Verify logic stay <strong>strictly deterministic and human-gated</strong>. Changes to these core paths are reviewed and approved by the maintainer before merge; please do not bundle core changes into UI or layout proposals.</p>
+        </article>
+
+        <form id="dev-form" class="card form-card" autocomplete="off" novalidate>
+          <div class="card-head">
+            <h3>Partner / developer inquiry</h3>
+            <span class="chip chip-none">Direct to author</span>
+          </div>
+
+          <p class="error-text" id="dev-error" role="alert" hidden></p>
+
+          <div class="grid two">
+            <label class="field">
+              <span>Name / Handle</span>
+              <input id="dev-name" type="text" maxlength="120" placeholder="e.g. Alex Rivera / @alexbuilds" required>
+            </label>
+            <label class="field">
+              <span>Focus</span>
+              <select id="dev-focus" required>
+                <option value="" selected disabled>Choose a focus</option>
+                <option value="Contract Work">Contract Work</option>
+                <option value="Technical Partner">Technical Partner</option>
+                <option value="Audit">Audit</option>
+                <option value="Commercial License">Commercial License</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Email or Telegram</span>
+            <input id="dev-contact" type="text" maxlength="120" placeholder="e.g. dev@example.com or @handle" required>
+          </label>
+
+          <label class="field">
+            <span>Short message</span>
+            <textarea id="dev-message" rows="3" maxlength="500" placeholder="What would you like to work on or discuss?" required></textarea>
+          </label>
+
+          <div class="btn-row">
+            <button type="submit" class="btn primary" id="btn-dev-submit">Prepare Inquiry Summary</button>
+          </div>
+          <p class="hint">Inquiries are not stored on disk. If the server has <code>PILOT_WEBHOOK_URL</code> configured, a sanitized summary is forwarded to the maintainer; otherwise use Copy Summary or Send via Email.</p>
+        </form>
+
+        <article class="card result-card" id="dev-result" hidden>
+          <div class="card-head">
+            <h3>Developer inquiry summary</h3>
+            <span class="chip chip-verified" id="dev-copy-status" hidden>Copied ✓</span>
+          </div>
+          <pre class="pilot-summary-text" id="dev-summary-text"></pre>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="btn-copy-dev-summary">Copy Summary</button>
+            <a class="btn" id="btn-send-dev-email" href="mailto:lockekdauch@proton.me?subject=PTL%20MMA%20Developer%20Inquiry">Send via Email</a>
+          </div>
+          <p class="hint" id="dev-submit-status" role="status"></p>
+        </article>
+      </section>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>MMA PTL v0.1 · Portable Trust Ledger · local-first demo · no central database</p>
+      <p>Portable Trust Ledger — MMA · v0.1 · local-first demo · no central database</p>
       <p class="muted">Ed25519 signatures, salted hashes and SHA-256 hashing happen in your browser. OpenTimestamps calendars only see a digest.</p>
     </div>
   </footer>
@@ -956,7 +1058,7 @@
   <!-- Print-only contract layout (shown only by @media print) ----------------->
   <article class="print-contract" id="print-contract" aria-hidden="true">
     <header class="print-header">
-      <p class="print-kicker">MMA PTL v0.1 · Portable Trust Ledger</p>
+      <p class="print-kicker">Portable Trust Ledger — MMA · v0.1</p>
       <h1 id="print-title">Agreement &amp; Cryptographic Verification Receipt</h1>
       <p class="print-timestamp-row"><span>Timestamp:</span> <strong id="print-timestamp">—</strong></p>
     </header>

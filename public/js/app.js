@@ -54,6 +54,12 @@ import {
   validatePilotInput
 } from './pilot.js';
 import {
+  buildDeveloperFeedbackPayload,
+  buildDeveloperMailto,
+  buildDeveloperSummary,
+  validateDeveloperInput
+} from './developer.js';
+import {
   ESCROW_NETWORKS,
   ESCROW_SIGNER_LABELS,
   ESCROW_SIGNER_ROLES,
@@ -84,6 +90,7 @@ const state = {
   pin: null,
   simple: null,
   pilot: null,
+  developer: null,
   lastReview: null,
   verify: {
     bundle: null,
@@ -169,14 +176,13 @@ function bundleBaseName(bundle) {
 
 /* Tabs ------------------------------------------------------------------ */
 
-const tabButtons = Array.from(document.querySelectorAll('[role="tab"]'));
+const tabButtons = Array.from(document.querySelectorAll('.tabs [role="tab"]'));
 const panels = {
   simple: $('panel-simple'),
-  identity: $('panel-identity'),
-  create: $('panel-create'),
   verify: $('panel-verify'),
   why: $('panel-why'),
-  pilot: $('panel-pilot')
+  pilot: $('panel-pilot'),
+  developer: $('panel-developer')
 };
 
 function selectTab(name, focus = false) {
@@ -202,6 +208,39 @@ tabButtons.forEach((button, index) => {
     if (event.key === 'Home') next = 0;
     if (event.key === 'End') next = tabButtons.length - 1;
     selectTab(tabButtons[next].dataset.tab, true);
+  });
+});
+
+const devTabButtons = Array.from(document.querySelectorAll('.dev-tabs [role="tab"]'));
+const devPanels = {
+  identity: $('panel-identity'),
+  create: $('panel-create'),
+  developers: $('panel-for-developers')
+};
+
+function selectDevTab(name, focus = false) {
+  for (const button of devTabButtons) {
+    const selected = button.dataset.devTab === name;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    if (selected && focus) button.focus();
+  }
+  for (const [key, panel] of Object.entries(devPanels)) {
+    panel.hidden = key !== name;
+  }
+}
+
+devTabButtons.forEach((button, index) => {
+  button.addEventListener('click', () => selectDevTab(button.dataset.devTab));
+  button.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    let next = index;
+    if (event.key === 'ArrowLeft') next = (index - 1 + devTabButtons.length) % devTabButtons.length;
+    if (event.key === 'ArrowRight') next = (index + 1) % devTabButtons.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = devTabButtons.length - 1;
+    selectDevTab(devTabButtons[next].dataset.devTab, true);
   });
 });
 
@@ -1091,6 +1130,114 @@ $('btn-copy-pilot').addEventListener('click', async () => {
   toast('Pilot summary copied to clipboard');
   pilotCopyTimer = setTimeout(() => {
     button.textContent = 'Copy Pilot Summary';
+    status.hidden = true;
+  }, 2200);
+});
+
+/* Developer Tools · For Developers --------------------------------------- */
+
+let devCopyTimer = null;
+
+function readDeveloperForm() {
+  return {
+    name: $('dev-name').value,
+    focus: $('dev-focus').value,
+    contact: $('dev-contact').value,
+    message: $('dev-message').value
+  };
+}
+
+function renderDeveloperResult() {
+  const developer = state.developer;
+  if (!developer) {
+    $('dev-result').hidden = true;
+    return;
+  }
+
+  $('dev-summary-text').textContent = developer.summary;
+  $('btn-send-dev-email').href = buildDeveloperMailto(developer.summary);
+  $('btn-copy-dev-summary').textContent = 'Copy Summary';
+  $('dev-copy-status').hidden = true;
+  $('dev-result').hidden = false;
+  $('dev-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function submitDeveloperFeedback(payload) {
+  const status = $('dev-submit-status');
+  const fallbackMessage =
+    'Summary generated below. Use Copy Summary or Send via Email to send your inquiry.';
+  status.className = 'hint';
+  status.textContent = fallbackMessage;
+
+  try {
+    const response = await fetch('/api/pilot-feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (state.developer?.payload !== payload) return;
+
+    if (data && data.forwarded === true) {
+      status.textContent =
+        'Received and forwarded for review. You can still copy or email your summary below.';
+    } else {
+      status.textContent = fallbackMessage;
+    }
+  } catch {
+    if (state.developer?.payload !== payload) return;
+    status.textContent = fallbackMessage;
+  }
+}
+
+$('dev-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const errorEl = $('dev-error');
+  const input = readDeveloperForm();
+  const error = validateDeveloperInput(input);
+  if (error) {
+    errorEl.textContent = error.message;
+    errorEl.hidden = false;
+    const field = $(error.field);
+    if (field) field.focus();
+    toast(error.message, true);
+    return;
+  }
+
+  errorEl.hidden = true;
+  errorEl.textContent = '';
+
+  const submittedAt = new Date().toISOString();
+  const summary = buildDeveloperSummary(input, submittedAt);
+  const payload = buildDeveloperFeedbackPayload(input);
+  state.developer = { summary, payload };
+  renderDeveloperResult();
+  $('dev-submit-status').textContent =
+    'Summary generated below. Use Copy Summary or Send via Email to send your inquiry.';
+  void submitDeveloperFeedback(payload);
+  toast('Developer inquiry summary generated');
+});
+
+$('btn-copy-dev-summary').addEventListener('click', async () => {
+  const developer = state.developer;
+  if (!developer) return;
+  const button = $('btn-copy-dev-summary');
+  const status = $('dev-copy-status');
+  const ok = await copyText(developer.summary);
+  clearTimeout(devCopyTimer);
+
+  if (!ok) {
+    status.hidden = true;
+    toast('Could not access the clipboard — select and copy the summary manually', true);
+    return;
+  }
+
+  button.textContent = 'Copied ✓';
+  status.textContent = 'Copied ✓';
+  status.hidden = false;
+  toast('Developer inquiry summary copied to clipboard');
+  devCopyTimer = setTimeout(() => {
+    button.textContent = 'Copy Summary';
     status.hidden = true;
   }, 2200);
 });
@@ -2550,6 +2697,7 @@ $('btn-download-review').addEventListener('click', () => {
 /* Init ------------------------------------------------------------------ */
 
 selectTab('simple');
+selectDevTab('identity');
 updateVerifyFiles();
 resetContractReviewUi();
 resetPinUi();
