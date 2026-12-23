@@ -463,8 +463,64 @@ function renderSimpleReceipt() {
   $('receipt-signature').textContent = bundle.signature;
 
   renderSimpleEscrow();
+  renderPrintContract();
   $('simple-result').hidden = false;
   $('simple-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function printOtsStatusText(simple) {
+  if (!simple.proof) return 'Pending — submitting the contract SHA-256 to OpenTimestamps calendars.';
+  if (simple.proof.kind === 'real') {
+    return 'Pending · OpenTimestamps (real .ots proof received; awaits Bitcoin anchoring).';
+  }
+  if (simple.offlineReason) return `Mock · offline (${simple.offlineReason}).`;
+  return 'Mock · no OpenTimestamps calendar accepted the digest.';
+}
+
+function renderPrintContract() {
+  const simple = state.simple;
+  if (!simple) return;
+  const { bundle } = simple;
+  const mma = Boolean(simple.isMma);
+
+  $('print-title').textContent = mma
+    ? 'Bout Agreement & Cryptographic Verification Receipt'
+    : 'Agreement & Cryptographic Verification Receipt';
+  $('print-timestamp').textContent = bundle.timestamp || '—';
+  $('print-terms').textContent = bundle.terms;
+  $('print-digest').textContent = bundle.digest_sha256;
+  $('print-party-a-hash').textContent = bundle.creator_party_hash;
+  $('print-party-b-hash').textContent = bundle.counterparty_party_hash;
+  $('print-signature').textContent = bundle.signature;
+  $('print-party-a-label').textContent = mma ? 'Party A (Fighter A)' : 'Party A';
+  $('print-party-b-label').textContent = mma ? 'Party B (Fighter B)' : 'Party B';
+  $('print-ots-status').textContent = printOtsStatusText(simple);
+
+  const accepted = [];
+  for (const attempt of simple.attempts || []) {
+    if (attempt && attempt.ok && attempt.calendar && !accepted.includes(attempt.calendar)) {
+      accepted.push(attempt.calendar);
+    }
+  }
+  if (simple.proof?.kind === 'real' && simple.proof.calendar && !accepted.includes(simple.proof.calendar)) {
+    accepted.push(simple.proof.calendar);
+  }
+
+  const list = $('print-ots-calendars');
+  list.replaceChildren();
+  if (accepted.length) {
+    for (const calendar of accepted) {
+      const item = document.createElement('li');
+      item.textContent = calendar;
+      list.append(item);
+    }
+  } else {
+    const item = document.createElement('li');
+    item.textContent = simple.proof
+      ? 'None — no calendar accepted the digest (mock receipt used).'
+      : 'Waiting for calendar responses…';
+    list.append(item);
+  }
 }
 
 function renderSimpleProof() {
@@ -477,6 +533,7 @@ function renderSimpleProof() {
   if (!simple || !simple.proof) {
     setChip(chip, 'pending', 'Timestamping…');
     detail.textContent = 'Submitting the contract SHA-256 to public OpenTimestamps calendars…';
+    renderPrintContract();
     return;
   }
 
@@ -500,6 +557,7 @@ function renderSimpleProof() {
     item.textContent = `${attempt.calendar} — ${outcome}`;
     list.append(item);
   }
+  renderPrintContract();
 }
 
 function fmtUsdt(amount) {
@@ -836,7 +894,15 @@ $('simple-form').addEventListener('submit', async (event) => {
     });
 
     // Show the receipt immediately; the proof arrives after the calendars answer.
-    const simple = { bundle: publicBundle, privateReceipt, proof: null, digest, attempts: [], offlineReason: '' };
+    const simple = {
+      bundle: publicBundle,
+      privateReceipt,
+      proof: null,
+      digest,
+      attempts: [],
+      offlineReason: '',
+      isMma: mmaPreset
+    };
     state.simple = simple;
     renderSimpleReceipt();
     renderSimpleProof();
@@ -889,6 +955,12 @@ $('btn-download-public').addEventListener('click', () => {
     downloadFile(`${base}.mock.ots.json`, JSON.stringify(simple.proof.receipt, null, 2) + '\n', 'application/json');
     toast('Public Proof Bundle downloaded (.json + clearly labelled mock receipt)', true);
   }
+});
+
+$('btn-print-contract').addEventListener('click', () => {
+  if (!state.simple) return;
+  renderPrintContract();
+  window.print();
 });
 
 $('btn-download-private').addEventListener('click', () => {

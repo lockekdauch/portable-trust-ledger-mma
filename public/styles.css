@@ -1515,6 +1515,229 @@ summary:hover {
   }
 }
 
+/* Print / Save PDF contract -------------------------------------------- */
+
+.print-contract {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0.6in;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    min-height: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body > *:not(.print-contract) {
+    display: none !important;
+  }
+
+  .print-contract {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-contract * {
+    background: transparent !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .print-header {
+    margin-bottom: 16pt;
+    padding-bottom: 10pt;
+    border-bottom: 1.5pt solid #000;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-kicker {
+    margin: 0 0 4pt;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .print-header h1 {
+    margin: 0;
+    font-size: 19pt;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .print-timestamp-row {
+    margin: 8pt 0 0;
+    font-size: 9.5pt;
+  }
+
+  .print-timestamp-row span {
+    font-weight: 700;
+  }
+
+  .print-section {
+    margin-top: 16pt;
+  }
+
+  .print-section h2 {
+    margin: 0 0 8pt;
+    padding-bottom: 3pt;
+    border-bottom: 0.75pt solid #000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-terms {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: #000 !important;
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+    font-size: 10.5pt;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .print-crypto,
+  .print-signatures {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-meta-list {
+    margin: 0;
+  }
+
+  .print-row {
+    display: grid;
+    grid-template-columns: 150pt minmax(0, 1fr);
+    gap: 10pt;
+    align-items: baseline;
+    padding: 4pt 0;
+    border-bottom: 0.5pt solid #000;
+  }
+
+  .print-row:last-child {
+    border-bottom: 0;
+  }
+
+  .print-row dt {
+    font-size: 9pt;
+    font-weight: 700;
+  }
+
+  .print-row dd {
+    margin: 0;
+    min-width: 0;
+    font-size: 9.5pt;
+  }
+
+  .print-hash {
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: 8.5pt;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
+  .print-calendar-list {
+    margin: 0;
+    padding-left: 14pt;
+    font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    font-size: 8.5pt;
+    overflow-wrap: anywhere;
+  }
+
+  .print-calendar-list li {
+    margin: 1pt 0;
+  }
+
+  .print-signature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18pt 24pt;
+  }
+
+  .print-signature {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-signature-wide {
+    grid-column: 1 / -1;
+  }
+
+  .print-sig-role {
+    margin: 0 0 10pt;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .print-sig-field {
+    margin-top: 14pt;
+  }
+
+  .print-sig-line {
+    height: 22pt;
+    border-bottom: 1pt solid #000;
+  }
+
+  .print-sig-field span {
+    display: block;
+    margin-top: 2pt;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 7.5pt;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .print-sig-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24pt;
+  }
+
+  .print-disclaimer {
+    margin-top: 18pt;
+    padding-top: 8pt;
+    border-top: 0.75pt solid #000;
+    font-size: 8pt;
+    line-height: 1.4;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
