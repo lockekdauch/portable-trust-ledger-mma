@@ -1,26 +1,52 @@
-# Portable Trust Ledger
+# Portable Trust Ledger — MMA Edition
 
-A minimal, local-first demo of a sovereign contract and review ledger. The default **Simple Contract** (Human Mode) flow asks only for both real names and the terms in plain English: it salts and hashes the names, signs the contract automatically with a one-time Ed25519 key, hashes it with SHA-256, anchors the hash with real OpenTimestamps proofs, and gives you a shareable **Public Proof Bundle** plus a secret **My Private Receipt**. An optional **USDT Multi-Sig Escrow (2-of-3)** simulation can be attached to a Simple Contract: it is bound to the contract SHA-256, capped at **100 USDT**, and settled by simulated local Ed25519 sign-offs with a downloadable **Escrow Settlement Receipt**. A **Review & Verify** tab checks receipts, shows escrow details, proves a salted hash belongs to you, and lets you chain signed review / status notes. Raw signed bundles can still be created, published to OpenTimestamps, and optionally pinned to IPFS, with no central database or account.
+Portable Trust Ledger — MMA Edition is a minimal, local-first, zero-dependency working prototype for fighters, promoters, managers, and reviewers who want a tamper-evident record of an MMA bout agreement alongside the formal paperwork. It pairs a structured **MMA Fight Contract** preset with salted party hashes, one-time Ed25519 signatures, SHA-256 digests, OpenTimestamps proofs, and standalone proof bundles — with no central database and no account.
 
-## Run it
+> **Scope note:** Portable Trust Ledger is a tamper-evident verification and escrow coordination layer. It is **not** a replacement for athletic commission contracts, official bout agreements, regulatory filings, or legal counsel. Use it alongside formal contracts and the rules of the relevant commission and jurisdiction.
 
-Requires **Node.js 20 or newer** (tested on Node 26). There are no dependencies to install.
+## Features
+
+- **MMA Fight Contract preset (Human Mode).** A structured form compiles fight fields deterministically into the exact Contract Terms text: event name, fight date, location; fighter A / fighter B roles; weight class and weigh-in allowance; bout format (rounds, minutes per round, title bout); purse and win bonus (show money, win bonus, currency or USDT); pre-fight medicals, missed weight penalty %, and cancellation / replacement clause; ruleset and jurisdiction. The default plain-English **Simple Contract** mode remains available unchanged.
+- **Privacy-separated salted party hashes.** Fighter real names are never placed in the compiled terms or Public Proof Bundle. Each party is represented by `SHA-256(name + ":" + 16-byte salt)` (64 lowercase hex characters); the real names and random salts stay in **My Private Receipt**.
+- **OpenTimestamps anchoring across 4 calendar pools.** The contract SHA-256 digest is submitted to four public calendars (`a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `a.pool.eternitywall.com`, `ots.btc.catallaxy.com`). A real `.ots` proof is attached when a calendar accepts the digest; if none is reachable, a clearly labelled mock receipt is used and the Ed25519 signature and hash remain valid.
+- **Cold verification of `.json` + `.ots` Public Proof Bundles.** A standalone Public Proof Bundle can be dropped into **Review & Verify** without this app's database or an account. The browser recomputes the canonical SHA-256, verifies the Ed25519 signature, shows the exact terms and party hashes, and checks the OpenTimestamps proof and Bitcoin anchor.
+- **`Why PTL (MMA)` comparison page.** A dedicated tab compares a traditional MMA fight contract with Portable Trust Ledger across record and integrity, privacy vs. verification, escrow and payout flow, portability and auditability, and the legal boundary, plus a 3-step workflow summary.
+- **Optional 2-of-3 USDT escrow workflow (simulated in demo mode).** Bound to the contract SHA-256, capped at **100 USDT**, with Party A, Party B, and Arbiter sign-offs and a downloadable **Escrow Settlement Receipt**.
+- **Review notes and raw signed bundles.** Prove a salted hash belongs to you, chain signed status notes, or use the Advanced tabs to sign raw bundles, publish digests, and optionally pin to IPFS.
+
+## Demo mode boundaries
+
+- **IPFS is mocked until `PINATA_JWT` is set.** Without a Pinata JWT (or when Pinata is unreachable), **Pin to IPFS** derives a deterministic `ptlmock…` CID and stores the bundle only in the local server's in-memory mock store. Mock CIDs are not uploaded to public IPFS, never resolve on public gateways, and are cleared when the server restarts.
+- **Escrow is a simulated 2-of-3 state machine.** `AWAITING_DEPOSIT` → `FUNDED` → `RELEASED` or `REFUNDED`, driven by local Ed25519 sign-offs bound to the contract SHA-256. It never connects to a wallet, checks balances, or moves tokens. No real funds are touched, and networks/addresses are display-only.
+- **Render free-tier spin-down notice.** When this prototype is hosted on Render's free tier, the service spins down after a period of inactivity and the next request may take up to a minute or more to wake. In-memory state — including the mock IPFS store and escrow state held only in the served process — is not durable; downloaded bundles and receipts remain the portable artifacts. Browser-local state (active key and review chains in `localStorage`) stays in that browser only.
+- **Fresh proofs are usually pending.** A calendar returns a real proof immediately, but Bitcoin anchoring completes only after the calendar batches the digest (normally minutes to hours). This demo does not upgrade pending proofs.
+- **Working prototype, not production infrastructure.** The app is for study, testing, and demonstration. Do not rely on it as legal advice, a commission filing, or a production custody/payment system.
+
+## Run locally
+
+Requires **Node.js 20 or newer** (tested on Node 26). There are **zero external dependencies** to install.
 
 ```sh
-npm start
+node server.mjs
 ```
 
-Then open **http://127.0.0.1:8787** in a current browser (Chrome/Edge 137+, Firefox 129+, or Safari 17+ for Web Crypto Ed25519).
+Open **http://127.0.0.1:8787** in a current browser (Chrome/Edge 137+, Firefox 129+, or Safari 17+ for Web Crypto Ed25519). `npm start` runs the same server.
 
-To use another port: `PORT=8788 npm start`.
+To use another port: `PORT=8788 node server.mjs`.
 
 To pin bundles to real IPFS through Pinata, start the server with your Pinata JWT:
 
 ```sh
-PINATA_JWT="<your pinata jwt>" npm start
+PINATA_JWT="<your pinata jwt>" node server.mjs
 ```
 
 Without `PINATA_JWT` (or when Pinata is unreachable), **Pin to IPFS** falls back to a deterministic local mock CID. The startup log says which mode is active.
+
+Run the test suite with:
+
+```sh
+npm test
+```
 
 ## What is real
 
@@ -384,6 +410,16 @@ test/simple.test.mjs  Human Mode unit tests
 test/mma.test.mjs  MMA Fight Contract preset compiler tests
 test/escrow.test.mjs  USDT escrow cap and 2-of-3 threshold tests
 ```
+
+## Licensing
+
+This MMA implementation is **source-available** under the **PolyForm Noncommercial License 1.0.0**. Non-commercial study, testing, and personal use are permitted under the license. **Commercial use requires written permission** from the author.
+
+- License text: [LICENSE](LICENSE)
+- License reference: <https://polyformproject.org/licenses/noncommercial/1.0.0/>
+- Commercial licensing, pilot inquiries, and permissions: **lockekdauch@proton.me**
+
+PolyForm Noncommercial 1.0.0 is a source-available license, not an OSI-approved open-source license. See [CONTRIBUTING.md](CONTRIBUTING.md) for feedback and pull-request guidance.
 
 ## Notes and limitations
 
